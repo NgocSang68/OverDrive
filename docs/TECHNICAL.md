@@ -172,4 +172,35 @@ chưa lần ra nơi tiêu thụ giá trị); hiệu quả giữ xung được đ
 - `0xC6060xxx` là bộ điều khiển ngắt (IRQ), không phải RAM. Khối `0xC6040280..` là GPIO.
 - `cpumonitor.dll` chỉ đo tải (đầu vào của DVFS), không đặt xung hay điện áp. `empmIsaIf.dll` gửi tin
   ISI sang modem khi đổi mức hiệu năng (chưa giải mã).
-- Kết luận: không còn đường an toàn để ép xung thêm; cũng không đáng vì lợi ích ≤2 %.
+- Kết luận: không còn đường an toàn để ép xung thêm bằng thanh ghi chia/áp; chỉ những viên chip tốt (golden sample) mới có thể thử `K` tuỳ chọn tới `52` (`819 MHz`, Bus RAM `205 MHz`) qua cơ chế kiểm chứng thực tế và tự hạ an toàn của v45.
+
+## 6. Kiến trúc nâng cấp ở bản v45 (Version 2.0)
+
+### 6.1 Khóa PLL0 nguyên tử trong kernel (`CFastKernelSession`)
+Ở các bản v14–v44, `DoSetPll` tách rời 4 lệnh ghi (`KPllReg`, `0x9480`, `0xD400`, `0xD480`) thành 4 lần gọi từ user-mode cách nhau `BusyMs(20)` (trong đó `BusyMs` còn gọi `DrawNow() + WsSession().Flush()` giữa lúc `PLL0` và Bus SDRAM đang khóa lại, kèm hàng trăm lần `FreeShadow`/`WriteBytes` và cấp phát buffer `1,5 MB`). Điều này gây **nhoè màn hình** (LCD DMA đọc SDRAM đúng lúc xung miền A chập chờn) và **khởi động lại** khi bộ nhớ vừa chạy tác vụ nặng.
+
+Bản v45 đối chiếu hàm gốc `SetPllDirect` (`0x800ADEC0` trong `power_resources.dll`) và cài đặt `CFastKernelSession`:
+- Mở trang shadow duy nhất 1 lần cho phiên làm việc: `KFastBody[8]` tại `0x8011E138` nhảy sang `KFastHelper[32]` (`128 byte` tại `0x8011E190..0x8011E20F`, dừng trước `HandleMsg` ở `0x8011E214`).
+- Khi `aArg < 0x80000000`: che toàn bộ ngắt `IRQ + FIQ` (`cpsid if`), kiểm tra thanh ghi `KPllReg` khớp giá trị mong đợi `r1[31:16]`, thực hiện liên hoàn `KPllReg -> delay 128 vòng -> 0x9480 -> delay -> 0xD400 -> delay -> 0xD480`, mở lại `CPSR`, chờ bit khóa `[[0xC8004390]+0x1F0] & 8`, rồi trả kết quả về user-mode.
+- Trước khi chạm `PLL0`, giao diện luôn `Flush()` và chờ `40 ms` (> 1 chu kỳ quét màn hình `32,88 ms` của E72) để bộ điều khiển LCD hoàn tất khung hình. Thời gian áp dụng giảm từ ~50 giây xuống **~1,5 giây**, 0 nhoè hình.
+
+### 6.2 Vá 2 điểm `dvfs_hal.dll` (`Always_Max_CPU_Speed.rmp` & tích hợp trực tiếp)
+Dịch ngược `dvfs_hal.dll` (`code_addr = 0x8011A218`, XIP header `0x78`):
+- `UpdatePerformance` (`0x8011AD70`) gọi `QuantizePerf` (`0x8011A990`, file offset `0x7F0`) tính `iQuantized` (`[this+0x54]`), sau đó gọi `HasPerfChanged` (`0x8011ACB8`) so sánh `iQuantized != iLastSetPerf` (`[this+0x50]`) **trước** khi gọi `GetMaxPolicyPerf` (`0x8011AB44`, file offset `0x9A4`).
+- Nếu chỉ vá `0x8011AB44` trả `100`, mỗi khi tải CPU < 100% thì `iQuantized` mang giá trị `32` hoặc `75` khác với `iLastSetPerf` (`100`), làm `HasPerfChanged` luôn trả `1` và gọi `SetPerfLevel(100)` (`PRM::ChangeResourceState` + `BTrace`) liên tục ở mọi chu kỳ DVFS.
+- Bản v45 vá **đồng thời cả `0x8011A990` và `0x8011AB44`** thành `mov r0, #100; bx lr`: `iQuantized` luôn là `[100, 100]`, sau lần nâng đầu tiên `HasPerfChanged` trả `0` hoàn toàn êm. App tự khóa trực tiếp 2 điểm này trong RAM *trước* khi nâng `PLL0` để tránh nhảy xung lạnh gây sập về ~165 MHz.
+
+### 6.3 Đóng kênh sạch, Đổi mức liên tiếp & Reset 100% về gốc (`ResetToStock`)
+Dịch ngược `patcherShadow.ldd` (`0x8358..0x8404`) chứng minh hàm đóng kênh `DLogicalChannelBase::~DLogicalChannelBase` **không** giải phóng các trang `Epoc::AllocShadowPage` đã tạo; chỉ ioctl `100` (`FreeShadow`) mới thu hồi trang shadow. Do đó v45 đóng cả 2 kênh `dv` và `pc` ngay cuối mỗi lệnh, cho phép áp dụng lại không giới hạn số lần và cung cấp `ResetToStock`: hạ êm `PLL0` từng bước `-2` về `M=140` (`597 MHz`), khôi phục nguyên bản `SetPll`, `dvfs_hal.dll`, `dvfs_interface.ldd`, gọi `FreeShadow` cho cả 3 vùng và xác nhận khớp byte ROM XIP 100%.
+
+### 6.4 Các file cấu hình mới ở v45–v46 (`C:\data\`)
+- `e72oc_stock.txt`: `<N_gốc> <M_gốc> <div3004_gốc>` — được đọc và lưu tự động ngay bước 1 của bài đo lần đầu (trước khi chạm bất kỳ thanh ghi nào), đảm bảo chức năng **Reset** luôn khôi phục chính xác mức xung mặc định riêng của từng chiếc máy.
+- `e72oc_ui45.txt`: `<ngôn_ngữ 0..2> <K_mặc_định> <cỡ_chữ 0..4> <giữ_xung_max 0..1>`
+- `e72oc_calib.txt`: `<đã_đo 0..1> <K_đạt_cao_nhất> <trần_lỗi_K> <đang_thử_K> <K_khuyên_dùng>`
+- `e72oc_customk.txt`: danh sách các mức `K` (`1..52`) người dùng từng tự nhập.
+
+### 6.5 Chế độ cố ép cao `Turbo N=5` (`800–832 MHz`) & Vá 8 từ `SetPll` ở v46
+Ở hệ số gốc `N=8` (`F_pfd = 38,4 / 9 = 4,27 MHz`), bộ so pha của `PLL0` trượt khóa (`~165 MHz`) ở mốc `M>=187` (`798 MHz`), khiến v45 tự hạ các mức `K>=47` về `K=44`. Dựa trên số đo thực tế từ `Exp7` và `Exp17` (`(N=5, M=125) = 800 MHz` và `(N=5, M=126) = 806,4 MHz` chạy sạch không sập), bản v46 bổ sung:
+- Với `K = 47..52`: tự chuyển miền chia phụ B trong `0xC6033004` từ `/8` sang `/12` (`0x2491 -> 0x2691`, giữ miền B ở `~67 MHz < 100 MHz`) và đặt `PLL0` sang **`N=5`, `M=125..130`** (`F_pfd = 6,40 MHz`, đạt **`800, 806, 813, 819, 826, 832 MHz`**).
+- Bản vá `SetPll` tại `0x800ADEE8` mở rộng lên **8 từ (`32 byte` chẵn khối 16 byte)**: `cmp r7, #stockM; moveq r0, #targetN; ldr r6, [pc, #2924]; moveq r7, #targetM; add r1, r0, r7, lsl #5; ...` hỗ trợ đồng thời cả `N=stockN` lẫn `N=5`.
+- Hàm `TryLockLevelNoLag` thử khóa tối đa **4 lần** (kèm chờ hồi pha VCO `640 ms`) và giữ nguyên mức ép xung miễn là tốc độ CPU thực `>= 88%` kỳ vọng (không bị sập lag); chỉ khi thực sự bị lag mới hạ lùi từng nấc 1 (`K-1`, `K-2`...).

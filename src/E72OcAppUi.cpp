@@ -4,6 +4,8 @@
 #include "E72OcEngine.h"
 #include <avkon.hrh>
 #include <eikmenup.h>
+#include <eikspane.h>
+#include <eikbtgpc.h>
 
 void CE72OcAppUi::ConstructL()
     {
@@ -13,6 +15,7 @@ void CE72OcAppUi::ConstructL()
     iIdle = NULL;
     iPending = 0;
     iLastBackSet = EFalse;
+    iLastSelSet = EFalse;
     ShowMainL();
     }
 
@@ -33,6 +36,14 @@ CE72OcAppUi::~CE72OcAppUi()
         }
     }
 
+void CE72OcAppUi::SetChromeVisible(TBool aVisible)
+    {
+    CEikStatusPane* sp = StatusPane();
+    if (sp) sp->MakeVisible(aVisible);
+    CEikButtonGroupContainer* cba = Cba();
+    if (cba) cba->MakeVisible(aVisible);
+    }
+
 void CE72OcAppUi::ShowMainL()
     {
     if (iDev)
@@ -41,12 +52,19 @@ void CE72OcAppUi::ShowMainL()
         delete iDev;
         iDev = NULL;
         }
+    SetChromeVisible(EFalse);
     if (!iMain)
         {
         iMain = new (ELeave) CE72OcMainView;
         iMain->SetMopParent(this);
-        iMain->ConstructL(ClientRect());
-        AddToStackL(iMain);
+        iMain->ConstructL(ApplicationRect());
+        iMain->SetExtentToWholeScreen();
+        AddToStackL(iMain, ECoeStackPriorityCba + 1, ECoeStackFlagStandard);
+        }
+    else
+        {
+        iMain->SetExtentToWholeScreen();
+        iMain->DrawNow();
         }
     }
 
@@ -58,6 +76,7 @@ void CE72OcAppUi::ShowDevL()
         delete iMain;
         iMain = NULL;
         }
+    SetChromeVisible(ETrue);
     if (!iDev)
         {
         iDev = new (ELeave) CE72OcContainer;
@@ -101,11 +120,30 @@ void CE72OcAppUi::RequestMain()
     TRAP_IGNORE(StartIdleL());
     }
 
+void CE72OcAppUi::HandleSelectDebouncedL()
+    {
+    TTime now;
+    now.UniversalTime();
+    if (iLastSelSet)
+        {
+        const TInt64 diffMs = now.MicroSecondsFrom(iLastSel).Int64() / 1000;
+        if (diffMs >= 0 && diffMs < 150) return;
+        }
+    iLastSel = now;
+    iLastSelSet = ETrue;
+    if (iMain) iMain->HandleSelectL();
+    else if (iDev) iDev->HandleSelectL();
+    }
+
 void CE72OcAppUi::HandleBackL()
     {
     TTime now;
     now.UniversalTime();
-    if (iLastBackSet && (TInt)(now.MicroSecondsFrom(iLastBack).Int64() / 1000) < 150) return;   // CBA + du phong phim cung luc -> chi tinh 1 lan (v44: 350 -> 150 ms)
+    if (iLastBackSet)
+        {
+        const TInt64 diffMs = now.MicroSecondsFrom(iLastBack).Int64() / 1000;
+        if (diffMs >= 0 && diffMs < 150) return;
+        }
     iLastBack = now;
     iLastBackSet = ETrue;
     if (iDev)
@@ -125,15 +163,12 @@ void CE72OcAppUi::HandleCommandL(TInt aCommand)
         case EAknSoftkeyCancel:
         case EAknSoftkeyClose:
         case EAknSoftkeyDone:
+        case EAknSoftkeyBack:
             HandleBackL();
             break;
         case EAknSoftkeySelect:
         case EAknSoftkeyOk:
-            if (iMain) iMain->HandleSelectL();
-            else if (iDev) iDev->HandleSelectL();
-            break;
-        case EAknSoftkeyBack:
-            HandleBackL();
+            HandleSelectDebouncedL();
             break;
         case EAknSoftkeyExit:
         case EAknCmdExit:
@@ -148,7 +183,26 @@ void CE72OcAppUi::HandleCommandL(TInt aCommand)
 void CE72OcAppUi::HandleResourceChangeL(TInt aType)
     {
     CAknAppUi::HandleResourceChangeL(aType);
-    const TRect r = ClientRect();
-    if (iMain && iMain->Rect() != r) iMain->SetRect(r);
-    if (iDev && iDev->Rect() != r) iDev->SetRect(r);
+    if (iMain)
+        {
+        SetChromeVisible(EFalse);
+        iMain->SetExtentToWholeScreen();
+        iMain->DrawNow();
+        }
+    if (iDev)
+        {
+        const TRect r = ClientRect();
+        if (iDev->Rect() != r) iDev->SetRect(r);
+        }
+    }
+
+void CE72OcAppUi::HandleForegroundEventL(TBool aForeground)
+    {
+    CAknAppUi::HandleForegroundEventL(aForeground);
+    if (aForeground && iMain)
+        {
+        SetChromeVisible(EFalse);
+        iMain->SetExtentToWholeScreen();
+        iMain->OnForeground();
+        }
     }

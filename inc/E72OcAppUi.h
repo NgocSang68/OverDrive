@@ -3,8 +3,8 @@
 
 #include <aknappui.h>
 
-class CE72OcContainer;   // che do Danh cho nha phat trien (toan bo giao dien + thu nghiem cu)
-class CE72OcMainView;    // v43: man hinh chinh moi
+class CE72OcContainer;   // Che do Danh cho nha phat trien (giu nguyen giao dien listbox + thu nghiem)
+class CE72OcMainView;    // v45: Giao dien chinh toan man hinh 320x240 / 240x320 khong giat nhoe
 
 class CE72OcAppUi : public CAknAppUi
     {
@@ -12,17 +12,21 @@ public:
     void ConstructL();
     ~CE72OcAppUi();
 
-    // goi tu cac man hinh: chuyen man hinh duoc hoan lai (CIdle) de khong xoa control dang xu ly phim
+    // Chuyen man hinh hoan lai qua CIdle de khong huy control ngay trong stack xu ly phim
     void RequestDev();
     void RequestMain();
-    // Back: man hinh con -> lui 1 buoc; man hinh goc -> thoat. Chong bam doi (CBA + du phong phim).
+
+    // Chong bam doi 150ms cho ca phim mem Trai (Select) va Phai (Back) giua CBA va OfferKeyEventL
+    void HandleSelectDebouncedL();
     void HandleBackL();
 
 private:
     void HandleCommandL(TInt aCommand);
-    void HandleResourceChangeL(TInt aType);   // xoay man hinh 320x240 <-> 240x320
+    void HandleResourceChangeL(TInt aType);
+    void HandleForegroundEventL(TBool aForeground);
     void ShowMainL();
     void ShowDevL();
+    void SetChromeVisible(TBool aVisible);
     void StartIdleL();
     void DoPendingL();
     static TInt IdleCb(TAny* aPtr);
@@ -31,9 +35,11 @@ private:
     CE72OcMainView* iMain;
     CE72OcContainer* iDev;
     CIdle* iIdle;
-    TInt iPending;           // 0 khong, 1 vao che do nha phat trien, 2 ve man hinh chinh
+    TInt iPending;           // 0: khong, 1: sang Dev, 2: ve Main
     TTime iLastBack;
     TBool iLastBackSet;
+    TTime iLastSel;
+    TBool iLastSelSet;
     };
 
 #endif

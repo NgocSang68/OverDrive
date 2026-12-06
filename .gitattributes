@@ -1,0 +1,13 @@
+* text=auto
+*.bat text eol=crlf
+*.rss text eol=crlf
+*.mmp text eol=crlf
+*.inf text eol=crlf
+*.pkg text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+*.rmp -text
+*.png binary
+*.mif binary
+*.sis binary
+*.sisx binary

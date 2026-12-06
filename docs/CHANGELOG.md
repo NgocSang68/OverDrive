@@ -1,4 +1,4 @@
-# Lịch sử các bản (v1 → v44)
+# Lịch sử các bản (v1 → v68)
 
 Mã nguồn các bản cũ nằm trong thư mục `archive/`. Mỗi mục ghi: thay đổi, kết quả đo thật trên máy (nếu có)
 và lỗi gặp phải. Tên "E72Oc" là tên nội bộ từ thời dự án còn là bản thăm dò cho E72.
@@ -31,7 +31,16 @@ và lỗi gặp phải. Tên "E72Oc" là tên nội bộ từ thời dự án c�
 | v41 | Đồng hồ nổi góc phải | Bị game che, Home không ra được |
 | v42 | Luồng đo riêng, đếm ngược trong app | **Test OK** |
 | v43 | Giao diện mới OverDrive, 3 ngôn ngữ, hướng dẫn, patch tự giải nén | Test trên máy: chạy, có 7 điểm cần sửa |
-| **v44** | **Sửa theo test v43: Back, dịch menu nhà phát triển, hướng dẫn theo mục, MHz, tiến trình, cỡ chữ** | Viết xong, kiểm tra cú pháp; chờ xác nhận trên máy |
+| **v44** | **Sửa theo test v43: Back, dịch menu nhà phát triển, hướng dẫn theo mục, MHz, tiến trình, cỡ chữ** | Đã chạy trên máy; lộ lỗi chờ lâu, nhoè hình, sập sau tải nặng, thiếu đo K theo máy & Reset |
+| **v45** | **Khóa PLL nguyên tử ~1,5s (hết nhoè/sập), vá DVFS 2 điểm, tự đo K lần đầu + lưu K tự nhập (1..52), chọn nhiều lần & Reset 100% về gốc 597 MHz, UI đệm kép cuộn toàn diện + icon mới** | Đã test trên máy: cần khử răng cưa nét chữ, thêm Turbo N=5 ép >800 MHz, bắt buộc cuộn đọc + đo cả xung gốc |
+| **v46** | **Tên app đa ngôn ngữ (`Ép Xung` / `Overclock` / `Pacu CPU`) + icon chip mới, chữ khử răng cưa `EAntiAliasedGlyphBitmap` 24-bit, bắt buộc cuộn đọc & đo cả xung gốc từng máy, cố ép `Turbo N=5` (`800–832 MHz`) giữ xung nếu không lag, bỏ `.rmp` dư thừa** | Đã test trên máy: cần gọn giao diện, đổi màu đỡ trùng, chạy chữ ngang & lưu vùng riêng |
+| **v47** | **Tên `Ép Xung_NS`, mặc định English + chữ Gọn, lưu vùng riêng `C:\private\e0a1d4c5\` (xoá app tự mất sạch), phối màu phân tầng không trùng màu, tiêu đề chữ nhỏ hết cắt nét, menu 1 dòng gọn, `Chọn mức xung` có chữ chạy ngang + chi tiết tự cuộn dọc, thiết kế lại màn hình Nhập K 2 cột & icon phản lực HUD viễn tưởng mới** | Biên dịch sạch + kiểm thử máy ảo cô lập |
+| **v48** | **Bản 2.3: mở lần đầu chọn ngôn ngữ trước (`English` / `Vietnamese` / `Indonesia`), giao diện tông sáng tách màu tuyệt đối, tên ngoài Menu không kèm `_NS` (`Ép Xung` / `Overclock` / `Pacu CPU`) & trong app đổi theo ngôn ngữ có `_NS`, xoá sạch giải thích bản cũ/`.rmp`, rút gọn lưu ý đo lần đầu (đưa cảnh báo khởi động lại lên đầu trang thấy ngay), cảnh báo đỏ dễ khởi động lại ở mức cao & icon huy hiệu kim loại đỏ chuẩn Nokia S60v3** | Biên dịch sạch + kiểm thử máy ảo cô lập 0 lỗi |
+| **v49** | **Bản 2.4 (`OverDrive`): khôi phục tên gốc tiếng Anh `OverDrive`, đổi icon sang huy hiệu kim loại Titan & mặt kính xanh Sapphire (bỏ màu đỏ), thiết kế lại bảng màu Slate-Glass dịu mắt với thanh trên/dưới là lớp phủ kính mờ trong suốt cùng tông, khử răng cưa `4x4` subpixel cho vòng tròn `1..9` / góc bo / mũi tên, căn tâm số `1..9` chính xác từng pixel, bỏ dấu `+` trước Nhập K tuỳ chọn & căn thẳng hàng toàn bộ bố cục** | Biên dịch sạch + kiểm thử máy ảo cô lập 0 lỗi |
+| **v50** | **Bản 2.5 (`OverDrive`): thêm 6 chủ đề màu giao diện cho người dùng tự chọn (mặc định `Xanh nước biển nhạt`), đổi hình icon sang khung vuông bo tròn Titan + mặt kính xanh Sapphire & mũi tên đôi `»»` (giữ nguyên tông màu Sapphire), cập nhật câu giải thích `Giữ xung tối đa liên tục` (`Bật` / `Tắt`) rõ ràng đúng trọng tâm** | Biên dịch sạch + kiểm thử máy ảo cô lập 0 lỗi |
+| **v51** | **Bản 2.6 (`OverDrive`): chuyển sang giao diện tách đôi `Mẫu B3-1` (khung trái đồng hồ vòng cung 3 màu Xanh Lá – Vàng – Đỏ, khung phải danh sách phẳng sạch), ngoài Menu chính dùng STT vuông bo góc `1..9`, trong `Chọn mức xung` & `Đo lại ổn định` dùng chấm tròn `●` đồng đều, bỏ sạch dấu ngoặc đơn `( )` & bỏ thông tin RAM, lược bỏ mục `Giữ xung tối đa` trùng lặp trong `Màu & Ngôn ngữ`, đổi sang `Icon 11` (Chip CPU 3D + Đồng hồ tốc độ góc phải)** | Biên dịch sạch + kiểm thử máy ảo cô lập 0 lỗi |
+| **v52** | **Bản 2.6.52 (`OverDrive`): kim đồng hồ mũi tên hướng tâm `K1` viền tương phản cao; vách ngăn đổi màu `N3` 3 ô phân vách (bỏ sạch dấu chấm tròn ngăn cách); 12 bảng màu `C1..C12` (mặc định `C11` Đêm xanh kỹ thuật); 3 bố cục `L5` (mặc định đồng hồ vạch chia), `L4` (thanh ngang đỉnh), `L1` (cột đôi chuẩn); cỡ chữ số `10..18` + In đậm (mặc định `12 Bật`); bảng cài đặt nổi trong suốt xem trước trực tiếp trên giao diện thật; mục 5 đổi thành `Đo lại mức ổn định`; chuẩn nhãn `K=XX`; luật đo áp dụng ngay `Mức ổn định nên dùng = mức tối đa − 1` cùng 2 dòng thông báo căn giữa & bảng 3 hàng mới** | Biên dịch sạch + kiểm thử máy ảo cô lập 0 lỗi |
+| **v68** | **Bản 2.6.68 (`OverDrive`): mức xung tối đa vẫn ổn định đổi sang nhãn xanh `Ngưỡng ổn định` (không còn báo đỏ `Vượt mức ổn định`); màn hình *Chi tiết* tách riêng 2 dòng `Bật` / `Tắt` dễ đọc; màn hình sau khi *Áp dụng ngay* hiển thị hộp 2 dòng căn giữa `"Đã áp dụng xong! Có thể thoát app ngay"` / `"Mức xung đã áp dụng vẫn được giữ khi thoát app"`; đổi mặc định sang màu `C2` (*Trắng sứ tinh khôi*), cỡ chữ `12`, in đậm `Tắt` (tự động cập nhật mặc định khi nâng cấp từ bản cũ)** | Biên dịch sạch + kiểm thử máy ảo cô lập 0 lỗi |
 
 ## Chi tiết
 
@@ -159,3 +168,50 @@ Thiết kế lại giao diện cho người dùng thường, đổi tên **OverD
 - Script build: thêm bản sao `out\OverDrive.sisx`, `out\OverDrive_sisx.bin`, `out\OverDrive_sisx.zip` và kiểm tra lại kích thước sau 5 giây (phát hiện file bị đổi sau khi tạo).
 - Script build: file để cài là `sis\OverDrive.sis` (giữ lại, không xóa); `.sisx` chỉ là bản phụ vì ký bằng khóa tự tạo trên máy người dùng cho ra file lỗi 1 KB. Bỏ thư mục `out\`.
 - Bỏ script build tự động (`E72Oc_build_auto_*.bat`): `docs/BUILD.md` mô tả build thủ công. Giữ `my.key`/`my.cer` trong repo (khóa tự ký, vứt đi được).
+
+### v45 (Version 2.0): nâng cấp toàn diện nhân khóa xung, patch DVFS, tự đo K theo máy, Reset không cần tắt máy & giao diện đệm kép
+- **Đánh giá giới hạn ép xung qua dịch ngược ROM (`power_resources.dll`, `karap.dll`, `dvfs_hal.dll`, `core.fpsx`):**
+  - CPU `ARM1176JZF-S r0p4` đã bật sẵn toàn bộ cache L1/L2 (~256 KB), branch prediction và return stack (`SCTLR=0x30e5387d`, `ACTLR=0x90000047`).
+  - Điện áp lõi VCore (PMIC Gazoo) do bootloader CMT hiệu chuẩn cố định 2 mức (`normal`/`lowfreq`), Symbian không có MMIO tăng thêm áp.
+  - Bus RAM là miền A (`0xC6033004` bit `7:6`, `/4`) lấy trực tiếp từ `PLL0 / 4` (`EClockSdram` chỉ là cờ phần mềm `DPowerSwClock`). Tăng `K` đã đồng thời ép xung Bus RAM từ `149,3 MHz` lên `196,3 MHz` ở `K=44` (sát trần `200 MHz` của LPDDR). Cho phép nhập `K` tuỳ chọn tới `52` (`819 MHz`, Bus RAM `205 MHz`) cho máy chip tốt kèm kiểm chứng tốc độ thật & tự hạ an toàn.
+- **Sửa triệt để `Always_Max_CPU_Speed.rmp` (vá 2 điểm) & tích hợp khóa DVFS trực tiếp:**
+  - Dịch ngược `dvfs_hal.dll` phát hiện `UpdatePerformance` (`0x8011AD70`) gọi `QuantizePerf` (`0x8011A990`) ghi `iQuantized`, rồi kiểm tra `HasPerfChanged` (`0x8011ACB8`) *trước* khi gọi `GetMaxPolicyPerf` (`0x8011AB44`). Bản v40–v44 chỉ vá `0x8011AB44` khiến `iQuantized` tụt về `32`/`75` lúc rảnh, lệch với `iLastSetPerf=100` và gây dội lệnh kernel `SetPerfLevel(100)` ở mọi tick DVFS.
+  - Bản v45 vá **cả 2 hàm** (`0x8011A990` và `0x8011AB44`) thành `mov r0, #100; bx lr` (0 dội ngắt kernel), sửa `EnsurePatchFile` dùng `RFile::Replace` để tự cập nhật đè bản `.rmp` cũ trong `C:\patches\` / `E:\patches\`, đồng thời tích hợp sẵn công tắc **Giữ xung tối đa liên tục: BẬT / TỰ ĐỘNG** ngay trong OverDrive.
+- **Triệt tiêu 4 lỗi lúc Áp dụng (chờ lâu ~50s, nhoè màn hình, chậm hơn ban đầu, tự khởi động lại sau tải nặng):**
+  - Thêm `CFastKernelSession` (ghép `KFastBody[8]` tại `0x8011E138` và `KFastHelper[32]` = 128 byte tại `0x8011E190..0x8011E20F`): thực thi toàn bộ chuỗi 4 ghi `KPllReg -> 0x9480 -> 0xD400 -> 0xD480` nguyên tử trong kernel với `IRQ+FIQ` bị che (`cpsid if`) giống hệt hàm ROM `SetPllDirect` (`0x800ADEC0`), mở trang shadow đúng 1 lần, không cấp phát buffer 1,5 MB và chờ đủ 40 ms (> 1 chu kỳ VSYNC 32,88 ms của LCD E72) trước khi chạm `PLL0` -> áp dụng chỉ ~1,5 giây, không bao giờ nhoè hình hay sập RAM phân mảnh.
+  - Khóa `dvfs_hal` ở 100% *trước* khi ramp từng bước +2 và chỉ vá `SetPll` *sau* khi đã kiểm chứng MHz thực qua bộ đếm thời gian độc lập (`VerifyClockQuick`) cho mọi mức `K` -> chấm dứt hoàn toàn lỗi nhảy xung lạnh gây sập về ~165 MHz làm máy chậm hơn ban đầu.
+- **Đo tự động lần đầu (`RunCalibration`) + Mức lân cận + Tự nhập & Lưu lịch sử `K` (`1..52`):**
+  - Mở lần đầu tự thông báo và đo dải `K=16..48` kèm lưu dấu `C:\data\e72oc_calib.txt` trước mỗi bước (nếu chạm trần tự khởi động lại, mở lại app tự khôi phục chốt mức ổn định ngay). Từ lần mở sau chỉ đọc lại, không đo lại (vẫn có mục "Đo lại mức K" trong menu).
+  - Tự sinh dải mức lân cận thấp hơn và cao hơn quanh mức chuẩn (tới `802 MHz`, `K=48`) và cho phép nhập số `K` tuỳ chọn (`1..52`, hỗ trợ cả cụm phím số QWERTY E72 lẫn D-pad), lưu vĩnh viễn vào `C:\data\e72oc_customk.txt`.
+- **Reset 100% về mặc định gốc (597 MHz) không cần khởi động lại & Đổi mức nhiều lần:**
+  - Dịch ngược `patcherShadow.ldd` xác nhận đóng kênh `Close()` không làm mất trang shadow đã cấp phát. `CFastKernelSession` đóng kênh sạch sau mỗi lần gọi, bỏ hẳn khóa `gRunLock`, cho phép đổi mức bao nhiêu lần tuỳ ý và thêm chức năng **Khôi phục mặc định gốc (Reset)** trả `PLL0=597 MHz` + gỡ toàn bộ patch + `FreeShadow` + kiểm tra khớp byte ROM gốc 100%.
+- **Thiết kế lại giao diện toàn màn hình (`CFbsBitmap` 16-bit), cỡ chữ rõ nét, cuộn dọc toàn diện & Icon SVG mới:**
+  - Ẩn `StatusPane`/`Cba` ở màn hình chính để dùng trọn `320×240` / `240×320` (khôi phục lại khi vào chế độ Nhà phát triển), sửa triệt để phím mềm Phải (`Back`/`Exit`).
+  - Mặc định cỡ chữ Chuẩn (`16/14/13 px`, 5 nấc tuỳ chỉnh), mọi màn hình tràn đều cuộn lên xuống kèm thanh cuộn, thông tin quan trọng nhất đặt trong hộp màu nổi bật ngay đầu trang. Thiết kế lại `gfx/E72Oc_icon.svg` sắc nét và khôi phục `E72Oc_build_auto_v45.bat` hỗ trợ tự đồng bộ ổ đĩa khi build.
+
+
+### v46 – v48 (Version 2.1 → 2.3): hoàn thiện sản phẩm `Ép Xung_NS`
+- **v46 (Version 2.1):** Khử răng cưa nét chữ `EAntiAliasedGlyphBitmap` trên đệm 24-bit `EColor16MU`; bắt buộc cuộn đọc trước khi đo lần đầu & đo luôn xung gốc từng máy; thêm chế độ cố ép `Turbo N=5` (`800–832 MHz`, thử khóa 4 lần, giữ xung nếu không lag); bỏ hẳn file `.rmp` rời vì đã tích hợp sẵn trong ứng dụng.
+- **v47 (Version 2.2):** Đổi tên gói thành **`Ép Xung_NS`**, mặc định cỡ chữ `Gọn`, lưu toàn bộ cấu hình vào vùng riêng `C:\private\e0a1d4c5\` kèm cờ `FILENULL` (`FN`) để xoá app tự mất sạch dữ liệu đo; thu nhỏ chữ thanh tiêu đề (`gFh`), rút gọn Menu chính 1 dòng, thêm chữ chạy ngang (`PutTextMarquee`) + khung chi tiết tự cuộn dọc và bảng Nhập K 2 cột.
+- **v48 (Version 2.3):**
+  - Mở lần đầu hiện màn hình **Chọn ngôn ngữ** trước tiên (`English` / `Vietnamese` / `Indonesia` — ghi đúng `Vietnamese`), sau đó mới sang màn hình đọc lưu ý để bắt đầu đo.
+  - Thiết kế lại **bảng màu tông sáng** (`#EAF0F8` / thẻ trắng `#FFFFFF` / chữ mực đậm `#0F172A` / thanh xanh hải quân `#16325C`), tách bạch hoàn toàn màu hộp cảnh báo đỏ nhạt, hộp nội dung trắng viền xanh, nút khóa xám và nút mở khóa xanh ngọc.
+  - Tên hiển thị ngoài Menu S60 ngắn gọn không có `_NS` (**`Ép Xung`** / **`Overclock`** / **`Pacu CPU`**), còn thanh tiêu đề trong app tự đổi theo ngôn ngữ kèm `_NS` (**`Ép Xung_NS`** / **`Overclock_NS`** / **`Pacu CPU_NS`**).
+  - Xoá toàn bộ giải thích về phiên bản cũ / `.rmp` / `~1.5s`; cô đọng trang lưu ý đo lần đầu còn 3 hộp ngắn, đưa cảnh báo *"Máy có thể tự khởi động lại khi chạm giới hạn chip"* lên ngay đầu trang thấy trước khi cuộn.
+  - Cảnh báo đỏ rõ ràng nguy cơ đơ / tự khởi động lại ở mọi mức vượt mức ổn định của máy (hoặc `K ≥ 46`) trong *Chọn mức xung*, *Nhập K tuỳ chọn* và hộp xác nhận áp dụng.
+  - Thiết kế mới icon huy hiệu đồng hồ kim loại phay xước & mặt kính đỏ ánh kim chuẩn phong cách Nokia S60v3 (`gfx/E72Oc_icon.svg`).
+- **v49 (Version 2.4 — `OverDrive`):**
+  - Khôi phục tên gốc tiếng Anh **`OverDrive`** thống nhất ngoài Menu S60, bộ cài `.sisx` và bên trong ứng dụng.
+  - Thiết kế mới icon huy hiệu đồng hồ kim loại Titan phay xước & mặt kính xanh Sapphire ánh cyan (`gfx/E72Oc_icon.svg`), bỏ hoàn toàn tông màu đỏ.
+  - Chuyển sang bảng màu **Slate-Glass** dịu mắt (`#222D3E` → `#18212F`), vẽ thanh tiêu đề trên cùng và thanh phím mềm dưới cùng bằng lớp phủ trong suốt pha alpha trực tiếp cùng tông màu giao diện.
+  - Viết bộ raster `4x4` subpixel (`16` mức khử răng cưa trên `EColor16MU`) cho các hình tròn số thứ tự `1..9` (`19×19`), nút radio, góc thẻ bo tròn, mũi tên vector và biểu tượng kết quả; căn tâm số `1..9` chính xác từng pixel qua khung mực thực `CFont::MeasureText(iBounds)`.
+  - Bỏ dấu `"+"` trước mục *Nhập K tuỳ chọn*, đồng bộ lề trái tất cả các dòng trong *Chọn mức xung* và trình bày trang Kết quả dạng bảng 2 cột thẳng hàng.
+- **v50 (Version 2.5 — `OverDrive`):**
+  - Thêm bộ **6 chủ đề màu giao diện** có xem trước trực tiếp (*Xanh nước biển nhạt*, *Xanh ngọc dịu*, *Trắng ngọc dịu*, *Tím khói nhạt*, *Xanh đen kính mờ*, *Xanh đại dương đậm*), mặc định là **Xanh nước biển nhạt** (`#C3D4F3` / `#B2CAF8` / chữ `#132D6B`).
+  - Thiết kế lại hình dáng icon `gfx/E72Oc_icon.svg` sang khung vuông bo tròn (squircle) viền Titan + mặt kính xanh Sapphire + biểu tượng mũi tên đôi tăng tốc `»»` (giữ nguyên bảng màu Sapphire – Bạc – Cyan, bỏ hình mặt đồng hồ).
+  - Cập nhật chú thích mục *Giữ xung tối đa liên tục* thành hai trạng thái rõ ràng: **Bật: Xung luôn luôn giữ ở mức đã chọn** / **Tắt: Tác vụ nhẹ tự hạ, nặng tự đạt đỉnh**.
+- **v51 (Version 2.6 — `OverDrive`):**
+  - Thiết kế mới **`Icon 11`** (`gfx/E72Oc_icon.svg` chuẩn SVG Tiny 1.1 thuần hình học `<path>`/`<polygon>`/`<circle>`, không dùng `<text>` hay `A` arc): chip CPU kim loại 16 chân lõi xanh Sapphire kết hợp đồng hồ tốc độ 3 màu ở góc dưới phải, nền ngoài trong suốt tự nhiên trên lưới ứng dụng Nokia E72.
+  - Dựng mới toàn bộ giao diện tách đôi **`Mẫu B3-1`** (mặc định, kèm 6 phối màu `B3-1 → B3-6` trong mục *Màu & Ngôn ngữ*): khung trái vẽ đồng hồ vòng cung bán nguyệt 3 màu khử răng cưa `4x4` subpixel ôm con số MHz lớn + ô chú thích màu theo ngữ cảnh; khung phải gom thành 1 bảng trắng bo góc phẳng sạch.
+  - Menu chính bên ngoài sử dụng huy hiệu **STT vuông bo góc `1..9`** căn tâm từng pixel; bên trong *Chọn mức xung*, *Đo lại mức ổn định* (cả màn chuẩn bị lẫn màn đang dò xung trực tiếp), *Màu & Ngôn ngữ* và *Hướng dẫn* dùng **chấm tròn `●` đồng đều 100%**.
+  - Loại bỏ hoàn toàn dấu ngoặc đơn `( )`, loại bỏ toàn bộ thông tin RAM khỏi giao diện, và bỏ mục *Giữ xung tối đa* bị lặp lại trong màn *Màu & Ngôn ngữ*.

@@ -1,8 +1,8 @@
 ; Languages
 &EN
 
-; Package header (build bat thay @SDK@ @PLAT@ @VERBUILD@ khi build)
-#{"OverDrive"},(0xE0A1D4C5),2,0,@VERBUILD@,TYPE=SISAPP
+; Package header
+#{"OverDrive"},(0xE0A1D4C5),2,6,@VERBUILD@,TYPE=SISAPP
 
 ; Localised vendor name
 %{"Ngoc Sang"}
@@ -12,5 +12,15 @@
 
 ; Files
 "@SDK@\epoc32\release\@PLAT@\urel\E72Oc.exe" -"!:\sys\bin\E72Oc.exe"
-"@SDK@\epoc32\data\z\resource\apps\E72Oc.rsc" -"!:\resource\apps\E72Oc.rsc"
+"@SDK@\epoc32\data\z\resource\apps\E72Oc.r01" -"!:\resource\apps\E72Oc.rsc"
+"@SDK@\epoc32\data\z\resource\apps\E72Oc.r01" -"!:\resource\apps\E72Oc.r01"
+"@SDK@\epoc32\data\z\resource\apps\E72Oc.r96" -"!:\resource\apps\E72Oc.r96"
+"@SDK@\epoc32\data\z\resource\apps\E72Oc.r59" -"!:\resource\apps\E72Oc.r59"
 "@SDK@\epoc32\data\z\private\10003a3f\import\apps\E72Oc_reg.rsc" -"!:\private\10003a3f\import\apps\E72Oc_reg.rsc"
+
+; Runtime private data cage files — automatically wiped by Symbian SWI when uninstalling app!
+"" - "C:\private\e0a1d4c5\ui.cfg", FN
+"" - "C:\private\e0a1d4c5\calib.cfg", FN
+"" - "C:\private\e0a1d4c5\stock.cfg", FN
+"" - "C:\private\e0a1d4c5\customk.cfg", FN
+"" - "C:\private\e0a1d4c5\state2.cfg", FN

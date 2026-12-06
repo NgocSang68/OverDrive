@@ -743,9 +743,9 @@ void StateWrite(TInt aCeil, TInt aTrying)
     {
     RFs fs;
     if (fs.Connect() != KErrNone) return;
-    fs.MkDir(_L("C:\\data\\"));
+    fs.CreatePrivatePath(EDriveC);
     RFile f;
-    if (f.Replace(fs, _L("C:\\data\\e72oc_state2.txt"), EFileWrite) == KErrNone)
+    if (f.Replace(fs, _L("C:\\private\\e0a1d4c5\\state2.cfg"), EFileWrite) == KErrNone)
         {
         TBuf8<48> t;
         t.Format(_L8("%d %d %d\r\n"), aCeil, aTrying, gStrike);
@@ -763,7 +763,7 @@ void StateRead(TInt& aCeil, TInt& aTrying)
     RFs fs;
     if (fs.Connect() != KErrNone) return;
     RFile f;
-    if (f.Open(fs, _L("C:\\data\\e72oc_state2.txt"), EFileRead) == KErrNone)
+    if (f.Open(fs, _L("C:\\private\\e0a1d4c5\\state2.cfg"), EFileRead) == KErrNone)
         {
         TBuf8<48> t;
         if (f.Read(t) == KErrNone)
@@ -1447,6 +1447,11 @@ void SampleLoop(RPatcherProbeChannel& aPc, RDvfsProbeChannel& aDv, TInt aSecs)
 // chu ky 4 tu (kem 2 lenh dung truoc: mov r6,r1 va mov r7,r2) trong vung ROM cua power_resources
 // (file dump bat dau tai 0x800ab878-0x78, xem dvfs_interface: body 0x8011e138 = offset 0x448).
 const TUint32 KSetPllOrig[4] = { 0xe1a01a87u, 0xe1a01aa1u, 0xe59f6b6cu, 0xe0800281u };
+const TUint32 KSetPllOrig8[8] =
+    {
+    0xe1a01a87u, 0xe1a01aa1u, 0xe59f6b6cu, 0xe0800281u,
+    0xe3c01801u, 0xe59f0b64u, 0xe1a02006u, 0xeb000368u
+    };
 const TInt KBaseM = 140;
 TUint32 gSetPllAddr = 0;
 
@@ -1459,18 +1464,20 @@ TUint32 FindSetPll(TBool& aPatched)
     if (User::IsRomAddress(r2, (TAny*)(hi - 4)) != KErrNone || !r2) return 0;
     TUint32 found = 0;
     TInt count = 0;
-    for (TUint32 a = lo + 0x24u; a + 16u <= hi; a += 4u)
+    for (TUint32 a = lo + 0x24u; a + 32u <= hi; a += 4u)
         {
         const volatile TUint32* p = (const volatile TUint32*)a;
         if (*(const volatile TUint32*)(a - 0x18u) != 0xe1a07002u) continue; // mov r7,r2
         if (*(const volatile TUint32*)(a - 0x24u) != 0xe1a06001u) continue; // mov r6,r1
         if (p[2] != 0xe59f6b6cu) continue;
-        const TBool orig = (p[0] == 0xe1a01a87u && p[1] == 0xe1a01aa1u && p[3] == 0xe0800281u);
-        const TBool pat  = (p[0] == 0xe357008cu && (p[1] & 0xfffff000u) == 0x02877000u && p[3] == 0xe0800287u);
-        if (orig || pat)
+        const TBool orig = (p[0] == 0xe1a01a87u && p[1] == 0xe1a01aa1u && p[3] == 0xe0800281u && p[4] == 0xe3c01801u);
+        const TBool pat4 = (p[0] == 0xe357008cu && (p[1] & 0xfffff000u) == 0x02877000u && p[3] == 0xe0800287u);
+        const TBool pat8 = ((p[0] & 0xffffff00u) == 0xe3570000u && (p[1] & 0xffffffe0u) == 0x03a00000u &&
+                            (p[3] & 0xffffff00u) == 0x03a07000u && p[4] == 0xe0801287u);
+        if (orig || pat4 || pat8)
             {
             found = a;
-            aPatched = pat;
+            aPatched = (pat4 || pat8);
             ++count;
             }
         }
@@ -1481,34 +1488,34 @@ TBool SetPllIsOurPatch()
     {
     if (!gSetPllAddr) return EFalse;
     const volatile TUint32* p = (const volatile TUint32*)gSetPllAddr;
-    return p[0] == 0xe357008cu && (p[1] & 0xfffff000u) == 0x02877000u &&
-           p[2] == 0xe59f6b6cu && p[3] == 0xe0800287u;
+    if (p[2] != 0xe59f6b6cu) return EFalse;
+    const TBool pat4 = (p[0] == 0xe357008cu && (p[1] & 0xfffff000u) == 0x02877000u && p[3] == 0xe0800287u);
+    const TBool pat8 = ((p[0] & 0xffffff00u) == 0xe3570000u && (p[1] & 0xffffffe0u) == 0x03a00000u &&
+                        (p[3] & 0xffffff00u) == 0x03a07000u && p[4] == 0xe0801287u);
+    return pat4 || pat8;
     }
 
 TInt SetPllWrite(RPatcherProbeChannel& aPc, TInt aK, TBool aRestore)
     {
-    TUint32 w[4];
     if (aRestore)
         {
-        for (TInt i = 0; i < 4; ++i) w[i] = KSetPllOrig[i];
+        TBuf8<32> pb8;
+        WordsToBytes(KSetPllOrig8, 8, pb8);
+        TUint32 addr = gSetPllAddr;
+        TInt r = aPc.WriteBytes(addr, pb8);
+        TUint32 fa = gSetPllAddr, fl = 32;
+        aPc.FreeShadow(fa, fl);
+        return r;
         }
-    else
-        {
-        w[0] = 0xe357008cu;                         // cmp r7,#140
-        w[1] = 0x02877000u | ((TUint32)aK & 0xffu); // addeq r7,r7,#K
-        w[2] = 0xe59f6b6cu;                         // ldr r6,[pc,#..] (giu nguyen)
-        w[3] = 0xe0800287u;                         // add r0,r0,r7,lsl #5
-        }
+    TUint32 w[4];
+    w[0] = 0xe357008cu;                         // cmp r7,#140
+    w[1] = 0x02877000u | ((TUint32)aK & 0xffu); // addeq r7,r7,#K
+    w[2] = 0xe59f6b6cu;                         // ldr r6,[pc,#..] (giu nguyen)
+    w[3] = 0xe0800287u;                         // add r0,r0,r7,lsl #5
     TBuf8<16> pb;
     WordsToBytes(w, 4, pb);
     TUint32 addr = gSetPllAddr;
-    TInt r = aPc.WriteBytes(addr, pb);
-    if (aRestore)
-        {
-        TUint32 fa = gSetPllAddr, fl = 16;
-        aPc.FreeShadow(fa, fl);
-        }
-    return r;
+    return aPc.WriteBytes(addr, pb);
     }
 
 // v23: dua PLL ve goc an toan sau quet. Cac truong hop: da o goc -> thoi; o muc cao (8, m0<M<=m0+K)
@@ -3881,4 +3888,1369 @@ void E72OcEngine::LogRaw(const TDesC8& aText)
             }
         }
     fs.Close();
+    }
+
+
+// ============================================================================
+// OverDrive v46: Atomic IRQ-Safe PLL Engine + N=5 High-PFD Turbo (800-832 MHz)
+//                + Multi-Retry Anti-Drop Lock + Per-Unit Stock Baseline & Reset
+// ============================================================================
+namespace {
+
+const TUint32 KHelperAddr = 0x8011e190u;
+
+// Exact 32 words at 0x8011e190..0x8011e20f in RM-530 091.004 dvfs_interface.ldd
+const TUint32 KHelperOrig[32] =
+    {
+    0xe92d4038u, 0xe3a03000u, 0xe1a04000u, 0xe58d3000u,
+    0xe5900068u, 0xe3a01006u, 0xeb0000ddu, 0xe1a05000u,
+    0xe5940058u, 0xe58d0000u, 0xe594005cu, 0xe3a02000u,
+    0xe1a0100du, 0xeb000094u, 0xe1a00005u, 0xe8bd8038u,
+    0xe92d4038u, 0xe3510000u, 0xe59dc010u, 0xe3a04000u,
+    0x1a000004u, 0xe5802058u, 0xe1a0200cu, 0xe1a01003u,
+    0xebffffe6u, 0xea000004u, 0xe58d2000u, 0xe590005cu,
+    0xe3e02005u, 0xe1a0100du, 0xeb000083u, 0xe1a00004u
+    };
+
+// Assembled ARMv6ZK fast dispatcher at 0x8011e138 (8 words = 32 bytes)
+const TUint32 KFastBody[8] =
+    {
+    0xe3510102u, 0x25910000u, 0x212fff1eu, 0xe3510000u,
+    0x03a00034u, 0x012fff1eu, 0xe10f3000u, 0xea00000du
+    };
+
+// Assembled ARMv6ZK atomic 16-bit writer for 0xC6033004 (Domain B /8 <-> /12) at 0x8011e138 (8 words)
+const TUint32 KWrite3004Body[8] =
+    {
+    0xe10f3000u, 0xe321f0d3u, 0xe59f200cu, 0xe1c210b0u,
+    0xe121f003u, 0xe3a00001u, 0xe12fff1eu, 0xc6033004u
+    };
+
+// Assembled ARMv6ZK atomic PLL0 strobe at 0x8011e190 (32 words = 128 bytes):
+// Masks IRQ+FIQ across guard + strh KPllReg + 0x9480/0xD400/0xD480 + lock poll
+const TUint32 KFastHelper[32] =
+    {
+    0xe321f0d3u, 0xe59f2064u, 0xe1d200b0u, 0xe1b0c821u,
+    0x1150000cu, 0x13e00000u, 0x1a000012u, 0xe1c210b0u,
+    0xe28f1050u, 0xe3a0c003u, 0xe3a00080u, 0xe2500001u,
+    0x1afffffdu, 0xe25cc001u, 0x3a000002u, 0xe0d100b2u,
+    0xe1c200b8u, 0xeafffff7u, 0xe59f2024u, 0xe5922000u,
+    0xe3a0ca02u, 0xe59201f0u, 0xe2100008u, 0x1a000001u,
+    0xe25cc001u, 0x1afffffau, 0xe121f003u, 0xe12fff1eu,
+    0xc6032604u, 0xc8004390u, 0xd4009480u, 0x0000d480u
+    };
+
+// dvfs_hal.dll 2-point signatures (QuantizePerf @ 0x8011a990 & GetMaxPolicyPerf @ 0x8011ab44)
+const TUint32 KDvfsQuantOrig[4] = { 0xe92d47f0u, 0xe1a05000u, 0xe1a07001u, 0xe59f8220u };
+const TUint32 KDvfsQuantTail[2] = { 0xe59f9220u, 0xe59f22b8u };
+const TUint32 KDvfsMaxOrig[4]   = { 0xe92d41f0u, 0xe59f6074u, 0xe59f7074u, 0xe1a08001u };
+const TUint32 KDvfsMaxTail[2]   = { 0xe59f2154u, 0xe1a01006u };
+const TUint32 KDvfsRet100[4]    = { 0xe3a00064u, 0xe12fff1eu, 0xe1a00000u, 0xe1a00000u };
+
+// --- Per-unit Factory Stock & Calibration in Private Data Cage: C:\private\e0a1d4c5\ ---
+// Automatically wiped by Symbian SWI whenever the app is uninstalled, so reinstalling forces fresh calibration!
+_LIT(KStockPath,  "C:\\private\\e0a1d4c5\\stock.cfg");
+_LIT(KCalibPath,  "C:\\private\\e0a1d4c5\\calib.cfg");
+_LIT(KEmuSimPath, "C:\\data\\e72oc_emusim.txt");
+
+TBool gStockLoaded = EFalse;
+TInt  gStockN = 8;
+TInt  gStockM = 140;
+TUint32 gStockDiv3004 = 0x2491u;
+
+__attribute__((noinline)) void EnsureStockLoaded()
+    {
+    if (gStockLoaded) return;
+    gStockLoaded = ETrue;
+    gStockN = 8;
+    gStockM = 140;
+    gStockDiv3004 = 0x2491u;
+
+    RFs fs;
+    if (fs.Connect() != KErrNone) return;
+    RFile f;
+    if (f.Open(fs, KStockPath, EFileRead) == KErrNone)
+        {
+        TBuf8<64> b;
+        if (f.Read(b) == KErrNone)
+            {
+            TLex8 lx(b);
+            TInt n = 8, m = 140, dv = 0x2491;
+            lx.SkipSpace();
+            if (lx.Val(n) == KErrNone)
+                {
+                lx.SkipSpace();
+                if (lx.Val(m) == KErrNone)
+                    {
+                    lx.SkipSpace();
+                    if (lx.Val(dv) != KErrNone) dv = 0x2491;
+                    if (n >= 1 && n <= 20 && m >= 80 && m <= 220)
+                        {
+                        gStockN = n;
+                        gStockM = m;
+                        if (((dv >> 6) & 3) == 2)
+                            gStockDiv3004 = (TUint32)(dv & 0xffff);
+                        }
+                    }
+                }
+            }
+        f.Close();
+        }
+    fs.Close();
+    }
+
+__attribute__((noinline)) void SaveStockBaseline(TInt aN, TInt aM, TUint32 aDiv3004)
+    {
+    if (aN < 1 || aN > 20 || aM < 80 || aM > 220) return;
+    gStockLoaded = ETrue;
+    gStockN = aN;
+    gStockM = aM;
+    if (((aDiv3004 >> 6) & 3u) == 2u)
+        gStockDiv3004 = (aDiv3004 & 0xffffu);
+
+    RFs fs;
+    if (fs.Connect() != KErrNone) return;
+    fs.CreatePrivatePath(EDriveC);
+    RFile f;
+    if (f.Replace(fs, KStockPath, EFileWrite) == KErrNone)
+        {
+        TBuf8<64> b;
+        b.Format(_L8("%d %d %d\r\n"), gStockN, gStockM, (TInt)gStockDiv3004);
+        f.Write(b);
+        f.Flush();
+        f.Close();
+        }
+    fs.Close();
+    }
+
+TBool HasStockBaselineFile()
+    {
+    RFs fs;
+    if (fs.Connect() != KErrNone) return EFalse;
+    TEntry e;
+    const TBool ex = (fs.Entry(KStockPath, e) == KErrNone);
+    fs.Close();
+    return ex;
+    }
+
+// Map K (0..52) -> (targetN, targetM, needDomainB12)
+//  - K = 0     : Factory Stock (gStockN, gStockM) -> e.g. (8, 140) = 597 MHz
+//  - K = 1..46 : Standard PFD (gStockN, gStockM + K) -> e.g. 601..794 MHz
+//  - K = 47..52: High-PFD N=5 Turbo Mode (38.4/6 = 6.4 MHz ref + Domain B /12) -> 800, 806, 813, 819, 826, 832 MHz!
+//    (Proven on real E72 in Exp7 & Exp17: (5,125)=800 MHz & (5,126)=806.4 MHz run 100% clean without N=8 false-lock!)
+__attribute__((noinline)) void TargetNMForK(TInt aK, TInt& aOutN, TInt& aOutM, TBool& aOutB12)
+    {
+    EnsureStockLoaded();
+    if (aK <= 0)
+        {
+        aOutN = gStockN;
+        aOutM = gStockM;
+        aOutB12 = EFalse;
+        return;
+        }
+    if (aK <= 46)
+        {
+        aOutN = gStockN;
+        aOutM = gStockM + aK;
+        aOutB12 = EFalse;
+        return;
+        }
+    const TInt kClamped = (aK > 52) ? 52 : aK;
+    const TInt kHz46 = (TInt)(((TInt64)38400 * (gStockM + 46)) / (gStockN + 1));
+    const TInt m47 = (kHz46 / 6400) + 1; // 125 for stock (8, 140) -> 800.0 MHz
+    aOutN = 5;
+    aOutM = m47 + (kClamped - 47);       // 125..130 -> 800..832 MHz
+    aOutB12 = ETrue;
+    }
+
+TInt MhzFromNM(TInt aN, TInt aM)
+    {
+    if (aN < 0) return 597;
+    return (TInt)(((TInt64)38400 * aM + ((aN + 1) * 500)) / ((TInt64)(aN + 1) * 1000));
+    }
+
+void PureSpinUs(TUint32 aUs)
+    {
+    if (aUs > 0)
+        AsmLoop(aUs * 20u);
+    }
+
+TInt MeasureLoopClean(TUint32 aIter)
+    {
+    TTime t0, t1;
+    t0.UniversalTime();
+    AsmLoop(aIter);
+    t1.UniversalTime();
+    TInt64 us = t1.MicroSecondsFrom(t0).Int64();
+    if (us <= 0) us = 1;
+    return (TInt)(((TInt64)aIter * 34) / us);
+    }
+
+// Write 8-word (32-byte) SetPll patch supporting BOTH (N=stockN, M) and (N=5, M)
+TInt SetPllWriteNM(RPatcherProbeChannel& aPc, TInt aTargetN, TInt aTargetM, TBool aRestore)
+    {
+    EnsureStockLoaded();
+    if (!gSetPllAddr) return KErrNotFound;
+    if (aRestore)
+        return SetPllWrite(aPc, 0, ETrue);
+
+    TUint32 w[8];
+    w[0] = 0xe3570000u | ((TUint32)gStockM & 0xffu);   // cmp r7, #stockM
+    w[1] = 0x03a00000u | ((TUint32)aTargetN & 0x1fu);  // moveq r0, #targetN
+    w[2] = 0xe59f6b6cu;                                // ldr r6, [pc, #2924]
+    w[3] = 0x03a07000u | ((TUint32)aTargetM & 0xffu);  // moveq r7, #targetM
+    w[4] = 0xe0801287u;                                // add r1, r0, r7, lsl #5
+    w[5] = 0xe59f0b64u;                                // ldr r0, [pc, #2916]
+    w[6] = 0xe1a02006u;                                // mov r2, r6
+    w[7] = 0xeb000368u;                                // bl 0x800aeca8
+
+    TBuf8<32> pb;
+    WordsToBytes(w, 8, pb);
+    TUint32 addr = gSetPllAddr;
+    return aPc.WriteBytes(addr, pb);
+    }
+
+TUint32 FindSetPllWithK(TBool& aPatched, TInt& aOutK)
+    {
+    EnsureStockLoaded();
+    aPatched = EFalse;
+    aOutK = 0;
+    const TUint32 addr = FindSetPll(aPatched);
+    if (addr && aPatched)
+        {
+        const volatile TUint32* p = (const volatile TUint32*)addr;
+        if ((p[1] & 0xfffff000u) == 0x02877000u)
+            {
+            aOutK = (TInt)(p[1] & 0xffu);
+            }
+        else if ((p[1] & 0xffffffe0u) == 0x03a00000u && (p[3] & 0xffffff00u) == 0x03a07000u)
+            {
+            const TInt pn = (TInt)(p[1] & 0x1fu);
+            const TInt pm = (TInt)(p[3] & 0xffu);
+            if (pn == gStockN && pm >= gStockM)
+                aOutK = pm - gStockM;
+            else if (pn == 5)
+                {
+                const TInt kHz46 = (TInt)(((TInt64)38400 * (gStockM + 46)) / (gStockN + 1));
+                const TInt m47 = (kHz46 / 6400) + 1;
+                aOutK = 47 + (pm - m47);
+                if (aOutK < 47) aOutK = 47;
+                if (aOutK > 52) aOutK = 52;
+                }
+            }
+        }
+    return addr;
+    }
+
+TBool Match4(const volatile TUint32* aP, const TUint32* aRef)
+    {
+    return aP[0] == aRef[0] && aP[1] == aRef[1] && aP[2] == aRef[2] && aP[3] == aRef[3];
+    }
+
+TBool FindDvfsHalTargets(TUint32& aQAddr, TUint32& aMAddr, TBool& aQPatched, TBool& aMPatched)
+    {
+    aQAddr = 0; aMAddr = 0;
+    aQPatched = EFalse; aMPatched = EFalse;
+    const TUint32 lo = 0x80119800u;
+    const TUint32 hi = 0x8011c000u;
+    TBool r1 = EFalse, r2 = EFalse;
+    if (User::IsRomAddress(r1, (TAny*)lo) != KErrNone || !r1) return EFalse;
+    if (User::IsRomAddress(r2, (TAny*)(hi - 4)) != KErrNone || !r2) return EFalse;
+
+    TInt qHits = 0, mHits = 0;
+    for (TUint32 a = lo; a + 24u <= hi; a += 4u)
+        {
+        const volatile TUint32* p = (const volatile TUint32*)a;
+        if (p[4] == KDvfsQuantTail[0] && p[5] == KDvfsQuantTail[1])
+            {
+            const TBool qo = Match4(p, KDvfsQuantOrig);
+            const TBool qp = Match4(p, KDvfsRet100);
+            if (qo || qp) { aQAddr = a; aQPatched = qp; ++qHits; }
+            }
+        if (p[4] == KDvfsMaxTail[0] && p[5] == KDvfsMaxTail[1])
+            {
+            const TBool mo = Match4(p, KDvfsMaxOrig);
+            const TBool mp = Match4(p, KDvfsRet100);
+            if (mo || mp) { aMAddr = a; aMPatched = mp; ++mHits; }
+            }
+        }
+    return (qHits == 1 && mHits == 1);
+    }
+
+TBool DvfsHalWriteLock(RPatcherProbeChannel& aPc, TBool aEnable)
+    {
+    TUint32 qAddr = 0, mAddr = 0;
+    TBool qPat = EFalse, mPat = EFalse;
+    if (!FindDvfsHalTargets(qAddr, mAddr, qPat, mPat))
+        return EFalse;
+
+    TBuf8<16> bq, bm;
+    if (aEnable)
+        {
+        WordsToBytes(KDvfsRet100, 4, bq);
+        WordsToBytes(KDvfsRet100, 4, bm);
+        TUint32 a1 = qAddr, a2 = mAddr;
+        const TInt r1 = aPc.WriteBytes(a1, bq);
+        const TInt r2 = aPc.WriteBytes(a2, bm);
+        return (r1 == KErrNone && r2 == KErrNone);
+        }
+    else
+        {
+        WordsToBytes(KDvfsQuantOrig, 4, bq);
+        WordsToBytes(KDvfsMaxOrig, 4, bm);
+        TUint32 a1 = qAddr, a2 = mAddr;
+        aPc.WriteBytes(a1, bq);
+        aPc.WriteBytes(a2, bm);
+        TUint32 fa = qAddr, fl = (mAddr >= qAddr) ? (mAddr - qAddr + 32u) : 64u;
+        aPc.FreeShadow(fa, fl);
+        return ETrue;
+        }
+    }
+
+class CFastKernelSession
+    {
+public:
+    RPatcherProbeChannel iPc;
+    RDvfsProbeChannel iDv;
+    TBool iPcOpen;
+    TBool iDvOpen;
+    TBool iPatched;
+
+    CFastKernelSession() : iPcOpen(EFalse), iDvOpen(EFalse), iPatched(EFalse) {}
+    ~CFastKernelSession() { Close(); }
+
+    __attribute__((noinline)) TBool Open(TInt& aPErr, TInt& aDErr)
+        {
+        aPErr = -1; aDErr = -1;
+        TInt uid = 0;
+        HAL::Get(HALData::EMachineUid, uid);
+        if ((TUint32)uid != 0x20014DD0u)
+            return EFalse;
+        if (!RomEquals(KBody, KBodyOrig, 8) || !RomEquals(KHelperAddr, KHelperOrig, 32))
+            return EFalse;
+
+        User::Heap().Compress();
+
+        TInt ld = User::LoadLogicalDevice(KPatcherFile);
+        (void)ld;
+        aPErr = iPc.Open();
+        if (aPErr != KErrNone)
+            return EFalse;
+        iPcOpen = ETrue;
+
+        User::LoadLogicalDevice(KDvfsFile);
+        aDErr = iDv.Open();
+        if (aDErr != KErrNone)
+            {
+            Close();
+            return EFalse;
+            }
+        iDvOpen = ETrue;
+
+        TUint32 fsa = KBody, fsl = 224u;
+        iPc.FreeShadow(fsa, fsl);
+
+        TBuf8<128> hb;
+        WordsToBytes(KFastHelper, 32, hb);
+        TUint32 ha = KHelperAddr;
+        if (iPc.WriteBytes(ha, hb) != KErrNone)
+            {
+            Close();
+            return EFalse;
+            }
+
+        TBuf8<32> bb;
+        WordsToBytes(KFastBody, 8, bb);
+        TUint32 ba = KBody;
+        if (iPc.WriteBytes(ba, bb) != KErrNone)
+            {
+            Close();
+            return EFalse;
+            }
+        iPatched = ETrue;
+
+        if (iDv.ReadReg(0) != 0x34)
+            {
+            Close();
+            return EFalse;
+            }
+        return ETrue;
+        }
+
+    __attribute__((noinline)) void Close()
+        {
+        if (iPatched && iPcOpen)
+            {
+            TBuf8<32> ob;
+            WordsToBytes(KBodyOrig, 8, ob);
+            TUint32 ba = KBody;
+            iPc.WriteBytes(ba, ob);
+
+            TBuf8<128> oh;
+            WordsToBytes(KHelperOrig, 32, oh);
+            TUint32 ha = KHelperAddr;
+            iPc.WriteBytes(ha, oh);
+
+            TUint32 fsa = KBody, fsl = 224u;
+            iPc.FreeShadow(fsa, fsl);
+            iPatched = EFalse;
+            }
+        if (iDvOpen) { iDv.Close(); iDvOpen = EFalse; }
+        if (iPcOpen) { iPc.Close(); iPcOpen = EFalse; }
+        }
+
+    TUint32 Read32(TUint32 aAddr)
+        {
+        return (TUint32)iDv.ReadReg(aAddr);
+        }
+
+    // Safely switch Domain B (/8 <-> /12) in 0xC6033004 without ever altering Domain A (/4)!
+    TBool SetDomainB12(TBool aEnable)
+        {
+        EnsureStockLoaded();
+        const TUint32 cur = Read32(0xC6033004u) & 0xffffu;
+        if (((cur >> 6) & 3u) != 2u)
+            return EFalse;
+        const TUint32 want = aEnable ? ((gStockDiv3004 & ~(3u << 9)) | (3u << 9)) : (gStockDiv3004 & 0xffffu);
+        if (cur == want)
+            return ETrue;
+
+        TBuf8<32> wb, fb;
+        WordsToBytes(KWrite3004Body, 8, wb);
+        WordsToBytes(KFastBody, 8, fb);
+        TUint32 ba = KBody;
+        if (iPc.WriteBytes(ba, wb) != KErrNone)
+            return EFalse;
+        iDv.ReadReg(want);
+        ba = KBody;
+        iPc.WriteBytes(ba, fb);
+        PureSpinUs(6000u);
+        return ((Read32(0xC6033004u) & 0xffffu) == want);
+        }
+
+    TInt AtomicSetPll(TInt aN, TInt aM, TInt aExpectN, TInt aExpectM, TBool aForce)
+        {
+        EnsureStockLoaded();
+        const TBool okStockN = (aN == gStockN && aM >= gStockM - 2 && aM <= gStockM + 58);
+        const TBool okTurbo5 = (aN == 5 && aM >= 120 && aM <= 135);
+        if (!okStockN && !okTurbo5)
+            return -2;
+        const TUint32 nv = ((TUint32)aN & 0x1fu) | (((TUint32)aM & 0x7ffu) << 5);
+        const TUint32 ev = aForce ? 0u : (((TUint32)aExpectN & 0x1fu) | (((TUint32)aExpectM & 0x7ffu) << 5));
+        const TUint32 arg = (nv & 0xffffu) | (ev << 16);
+        return iDv.ReadReg(arg);
+        }
+
+    TBool SmoothRampStockN(TInt aFromM, TInt aToM)
+        {
+        EnsureStockLoaded();
+        TInt cur = aFromM;
+        while (cur != aToM)
+            {
+            TInt d = aToM - cur;
+            if (d > 2) d = 2;
+            if (d < -2) d = -2;
+            const TInt nextM = cur + d;
+            const TInt r = AtomicSetPll(gStockN, nextM, gStockN, cur, EFalse);
+            if (r <= 0)
+                {
+                const TUint32 now = Read32(KPllReg) & 0xffffu;
+                if ((TInt)(now & 0x1fu) == gStockN && (TInt)((now >> 5) & 0x7ffu) == aToM)
+                    return ETrue;
+                return EFalse;
+                }
+            cur = nextM;
+            PureSpinUs(7000u);
+            }
+        return ETrue;
+        }
+
+    // Smoothly transition between ANY active (curN, curM) and (targetN, targetM)
+    __attribute__((noinline)) TBool TransitionToNM(TInt& aCurN, TInt& aCurM, TInt aTargetN, TInt aTargetM, TBool aNeedB12)
+        {
+        EnsureStockLoaded();
+        const TInt bridgeM = gStockM + 45; // 789 MHz bridge right below 800 MHz
+        const TInt kHz46 = (TInt)(((TInt64)38400 * (gStockM + 46)) / (gStockN + 1));
+        const TInt m47 = (kHz46 / 6400) + 1; // 125 (800 MHz)
+
+        if (aNeedB12)
+            {
+            if (!SetDomainB12(ETrue))
+                return EFalse;
+            }
+
+        // If currently in N=5 and target is gStockN, step down smoothly through (5, m47) -> (gStockN, gStockM+44)
+        if (aCurN == 5 && aTargetN == gStockN)
+            {
+            while (aCurM > m47)
+                {
+                if (AtomicSetPll(5, aCurM - 1, 5, aCurM, ETrue) <= 0) break;
+                --aCurM;
+                PureSpinUs(8000u);
+                }
+            const TInt safeAnchorM = (aTargetM > gStockM + 44) ? aTargetM : (gStockM + 44);
+            if (AtomicSetPll(gStockN, safeAnchorM, 0, 0, ETrue) <= 0)
+                return EFalse;
+            PureSpinUs(10000u);
+            aCurN = gStockN;
+            aCurM = safeAnchorM;
+            }
+
+        if (aCurN == gStockN && aTargetN == gStockN)
+            {
+            if (!SmoothRampStockN(aCurM, aTargetM))
+                return EFalse;
+            aCurM = aTargetM;
+            if (!aNeedB12)
+                SetDomainB12(EFalse);
+            return ETrue;
+            }
+
+        if (aCurN == gStockN && aTargetN == 5)
+            {
+            if (aCurM < bridgeM)
+                {
+                if (!SmoothRampStockN(aCurM, bridgeM))
+                    return EFalse;
+                aCurM = bridgeM;
+                }
+            if (AtomicSetPll(5, m47, gStockN, aCurM, ETrue) <= 0)
+                return EFalse;
+            PureSpinUs(10000u);
+            aCurN = 5;
+            aCurM = m47;
+            }
+
+        if (aCurN == 5 && aTargetN == 5)
+            {
+            while (aCurM != aTargetM)
+                {
+                const TInt nextM = (aTargetM > aCurM) ? (aCurM + 1) : (aCurM - 1);
+                if (AtomicSetPll(5, nextM, 5, aCurM, ETrue) <= 0)
+                    return EFalse;
+                aCurM = nextM;
+                PureSpinUs(9000u);
+                }
+            return ETrue;
+            }
+
+        return EFalse;
+        }
+    };
+
+TBool IsTopOpNM(TInt aN, TInt aM)
+    {
+    EnsureStockLoaded();
+    if (aN == gStockN && aM >= gStockM && aM <= gStockM + 58) return ETrue;
+    if (aN == 5 && aM >= 120 && aM <= 135) return ETrue;
+    if (!HasStockBaselineFile() && aN >= 1 && aN <= 20)
+        {
+        const TInt mhz = MhzFromNM(aN, aM);
+        if (mhz >= 480 && mhz <= 650) return ETrue;
+        }
+    return EFalse;
+    }
+
+TBool EnsureOnPll0Top(CFastKernelSession& aSes, TInt& aOutN, TInt& aOutM)
+    {
+    aOutN = 0; aOutM = 0;
+    for (TInt t = 0; t < 18; ++t)
+        {
+        const TUint32 r = aSes.Read32(KPllReg) & 0xffffu;
+        const TUint32 s90 = aSes.Read32(0xC6033090u);
+        const TInt n = (TInt)(r & 0x1fu);
+        const TInt m = (TInt)((r >> 5) & 0x7ffu);
+        if (IsTopOpNM(n, m) && (s90 & 0x10u) == 0u)
+            {
+            PureSpinUs(6000u);
+            const TUint32 r2 = aSes.Read32(KPllReg) & 0xffffu;
+            const TUint32 s90b = aSes.Read32(0xC6033090u);
+            if (r2 == r && (s90b & 0x10u) == 0u)
+                {
+                aOutN = n;
+                aOutM = m;
+                return ETrue;
+                }
+            }
+        PureSpinUs(20000u);
+        User::After(15000);
+        }
+    return EFalse;
+    }
+
+// Measure real architectural CPU MHz with elevated thread priority (prevents false drops from OS preemption!)
+TInt MeasureRealCpuMhz(TInt aBaseLoopStock, TInt aStockMhz)
+    {
+    RThread th;
+    const TThreadPriority oldPri = th.Priority();
+    th.SetPriority(EPriorityMore);
+
+    TInt bestLoop = 0;
+    for (TInt i = 0; i < 4; ++i)
+        {
+        const TInt lm = MeasureLoopClean(2000000u);
+        if (lm > bestLoop) bestLoop = lm;
+        }
+
+    th.SetPriority(oldPri);
+
+    if (aBaseLoopStock > 420 && aStockMhz > 400)
+        return (TInt)(((TInt64)bestLoop * aStockMhz) / aBaseLoopStock);
+    return (bestLoop * 3322) / 3400;
+    }
+
+// Strict calibration check (used ONLY during Auto-Calibration to find rock-solid daily Default!)
+__attribute__((noinline)) TBool VerifyCalibrationStrict(TInt aExpectMhz, TInt aBaseLoopStock, TInt aStockMhz, TInt& aOutRealMhz, TInt aSeedTag)
+    {
+    aOutRealMhz = MeasureRealCpuMhz(aBaseLoopStock, aStockMhz);
+    if (aOutRealMhz * 100 < aExpectMhz * 91)
+        return EFalse;
+
+    const TUint32 KA = 1664525u, KC = 1013904223u;
+    const TUint32 KInv = InvOdd32(KA);
+    const TUint32 seed = 0x9E3779B9u + (TUint32)aSeedTag;
+    TUint32 x = seed;
+    for (TInt i = 0; i < 120000; ++i) x = x * KA + KC;
+    for (TInt i = 0; i < 120000; ++i) x = (x - KC) * KInv;
+    if (x != seed)
+        return EFalse;
+
+    const TInt KWords = 16 * 1024; // 64 KB
+    TUint32* buf = (TUint32*)User::Alloc(KWords * 4);
+    if (buf)
+        {
+        TBool ramOk = ETrue;
+        const TUint32 rseed = (0xA5A55A5Au ^ (TUint32)(aSeedTag * 131)) | 1u;
+        TUint32 sx = rseed;
+        for (TInt i = 0; i < KWords; ++i) { sx ^= sx << 13; sx ^= sx >> 17; sx ^= sx << 5; buf[i] = sx; }
+        sx = rseed;
+        for (TInt i = 0; i < KWords; ++i) { sx ^= sx << 13; sx ^= sx >> 17; sx ^= sx << 5; if (buf[i] != sx) { ramOk = EFalse; break; } }
+        User::Free(buf);
+        if (!ramOk)
+            return EFalse;
+        }
+    return ETrue;
+    }
+
+// Force-lock helper for user-selected clocks (including high clocks above Default!):
+//  - Retries up to aMaxTries times (cycling via safe anchor if PLL false-locks)
+//  - Waits up to 700ms if VCO is temporarily settling (e.g. K=49 1s recovery!)
+//  - Holds the clock as long as real CPU speed is genuinely fast (>= 88%, i.e., NOT lagging/collapsed!)
+__attribute__((noinline)) TBool TryLockLevelNoLag(CFastKernelSession& aSes, TInt& aCurN, TInt& aCurM, TInt aK,
+                        TInt aBaseLoopStock, TInt aStockMhz, TInt aMaxTries, TInt& aOutRealMhz)
+    {
+    EnsureStockLoaded();
+    TInt targetN = gStockN, targetM = gStockM;
+    TBool needB12 = EFalse;
+    TargetNMForK(aK, targetN, targetM, needB12);
+    const TInt expectMhz = MhzFromNM(targetN, targetM);
+    const TInt anchorM = gStockM + 44;
+
+    for (TInt attempt = 0; attempt < aMaxTries; ++attempt)
+        {
+        if (attempt > 0)
+            {
+            aSes.AtomicSetPll(gStockN, anchorM, 0, 0, ETrue);
+            PureSpinUs(15000u);
+            aCurN = gStockN;
+            aCurM = anchorM;
+            }
+
+        if (!aSes.TransitionToNM(aCurN, aCurM, targetN, targetM, needB12))
+            continue;
+
+        aOutRealMhz = MeasureRealCpuMhz(aBaseLoopStock, aStockMhz);
+        if (aOutRealMhz * 100 >= expectMhz * 88)
+            return ETrue;
+
+        for (TInt w = 0; w < 2; ++w)
+            {
+            User::After(320000);
+            aOutRealMhz = MeasureRealCpuMhz(aBaseLoopStock, aStockMhz);
+            if (aOutRealMhz * 100 >= expectMhz * 88)
+                return ETrue;
+            }
+        }
+    return EFalse;
+    }
+
+void CalibFileRead(TInt& aDone, TInt& aLastGood, TInt& aCeil, TInt& aTrying, TInt& aRecK)
+    {
+    aDone = 0; aLastGood = 0; aCeil = 999; aTrying = 0; aRecK = 44;
+    RFs fs;
+    if (fs.Connect() != KErrNone) return;
+    RFile f;
+    if (f.Open(fs, KCalibPath, EFileRead) == KErrNone)
+        {
+        TBuf8<64> b;
+        if (f.Read(b) == KErrNone)
+            {
+            TLex8 lx(b);
+            lx.SkipSpace(); lx.Val(aDone);
+            lx.SkipSpace(); lx.Val(aLastGood);
+            lx.SkipSpace(); lx.Val(aCeil);
+            lx.SkipSpace(); lx.Val(aTrying);
+            lx.SkipSpace(); lx.Val(aRecK);
+            }
+        f.Close();
+        }
+    fs.Close();
+    }
+
+__attribute__((noinline)) void CalibFileWrite(TInt aDone, TInt aLastGood, TInt aCeil, TInt aTrying, TInt aRecK)
+    {
+    RFs fs;
+    if (fs.Connect() != KErrNone) return;
+    fs.CreatePrivatePath(EDriveC);
+    RFile f;
+    if (f.Replace(fs, KCalibPath, EFileWrite) == KErrNone)
+        {
+        TBuf8<64> b;
+        b.Format(_L8("%d %d %d %d %d\r\n"), aDone, aLastGood, aCeil, aTrying, aRecK);
+        f.Write(b);
+        f.Flush();
+        f.Close();
+        }
+    fs.Close();
+    }
+
+TInt ComputeRecommendedK(TInt aMaxPassedK)
+    {
+    if (aMaxPassedK <= 0) return 0;
+    TInt rec = aMaxPassedK - 1;
+    if (rec < 8) rec = 8;
+    if (rec > 51) rec = 51;
+    return rec;
+    }
+
+// Optional qembian UI-test mock (ONLY active when hardware ROM body does NOT match AND C:\data\e72oc_emusim.txt exists!)
+__attribute__((noinline)) TBool EmuSimRead(TInt& aActive, TInt& aK, TInt& aDvfs, TInt& aSimMaxK)
+    {
+    if (RomEquals(KBody, KBodyOrig, 8))
+        return EFalse;
+    aActive = 0; aK = 0; aDvfs = 1; aSimMaxK = 48;
+    RFs fs;
+    if (fs.Connect() != KErrNone) return EFalse;
+    RFile f;
+    TBool ok = EFalse;
+    if (f.Open(fs, KEmuSimPath, EFileRead) == KErrNone)
+        {
+        ok = ETrue;
+        TBuf8<64> b;
+        if (f.Read(b) == KErrNone)
+            {
+            TLex8 lx(b);
+            lx.SkipSpace(); lx.Val(aActive);
+            lx.SkipSpace(); lx.Val(aK);
+            lx.SkipSpace(); lx.Val(aDvfs);
+            lx.SkipSpace(); if (lx.Val(aSimMaxK) != KErrNone || aSimMaxK <= 0) aSimMaxK = 48;
+            }
+        f.Close();
+        }
+    fs.Close();
+    return ok;
+    }
+
+void EmuSimWrite(TInt aActive, TInt aK, TInt aDvfs, TInt aSimMaxK)
+    {
+    RFs fs;
+    if (fs.Connect() != KErrNone) return;
+    RFile f;
+    if (f.Replace(fs, KEmuSimPath, EFileWrite) == KErrNone)
+        {
+        TBuf8<64> b;
+        b.Format(_L8("%d %d %d %d\r\n"), aActive, aK, aDvfs, aSimMaxK);
+        f.Write(b);
+        f.Flush();
+        f.Close();
+        }
+    fs.Close();
+    }
+
+__attribute__((noinline)) TBool PrepareCalibStockBaseline(CFastKernelSession& aSes, TBool aSpPatched, TUint32 aDiv3004, TInt& aOutN, TInt& aOutM)
+    {
+    const TBool wasAlreadyPatched = aSpPatched;
+    TInt patchOrigM = 140;
+    if (aSpPatched)
+        {
+        const TUint32 w0 = *(const volatile TUint32*)gSetPllAddr;
+        if ((w0 & 0xffffff00u) == 0xe3570000u)
+            patchOrigM = (TInt)(w0 & 0xffu);
+        SetPllWrite(aSes.iPc, 0, ETrue);
+        }
+
+    DvfsHalWriteLock(aSes.iPc, ETrue);
+    if (!EnsureOnPll0Top(aSes, aOutN, aOutM))
+        {
+        DvfsHalWriteLock(aSes.iPc, EFalse);
+        return EFalse;
+        }
+
+    if (wasAlreadyPatched)
+        {
+        if (!HasStockBaselineFile() && patchOrigM >= 100 && patchOrigM <= 170)
+            SaveStockBaseline(8, patchOrigM, 0x2491u);
+        EnsureStockLoaded();
+        if (!(aOutN == gStockN && aOutM == gStockM))
+            {
+            aSes.TransitionToNM(aOutN, aOutM, gStockN, gStockM, EFalse);
+            aSes.AtomicSetPll(gStockN, gStockM, 0, 0, ETrue);
+            PureSpinUs(12000u);
+            aOutN = gStockN;
+            aOutM = gStockM;
+            }
+        aSes.SetDomainB12(EFalse);
+        }
+    else if (!HasStockBaselineFile() && aOutN >= 1 && aOutN <= 20 && aOutM >= 80 && aOutM <= 170)
+        {
+        SaveStockBaseline(aOutN, aOutM, aDiv3004);
+        }
+    else
+        {
+        EnsureStockLoaded();
+        if (!(aOutN == gStockN && aOutM == gStockM))
+            {
+            aSes.TransitionToNM(aOutN, aOutM, gStockN, gStockM, EFalse);
+            aSes.AtomicSetPll(gStockN, gStockM, 0, 0, ETrue);
+            PureSpinUs(12000u);
+            aOutN = gStockN;
+            aOutM = gStockM;
+            }
+        }
+    return ETrue;
+    }
+
+} // unnamed namespace
+
+TInt E72OcEngine::StockMhz()
+    {
+    EnsureStockLoaded();
+    return MhzFromNM(gStockN, gStockM);
+    }
+
+TInt E72OcEngine::MhzForK(TInt aK)
+    {
+    TInt n = 8, m = 140;
+    TBool b12 = EFalse;
+    TargetNMForK(aK, n, m, b12);
+    return MhzFromNM(n, m);
+    }
+
+TInt E72OcEngine::PctForK(TInt aK)
+    {
+    if (aK <= 0) return 0;
+    const TInt st = StockMhz();
+    if (st <= 0) return 0;
+    return ((MhzForK(aK) - st) * 100) / st;
+    }
+
+void E72OcEngine::QueryLiveState(TLiveClockState& aOut)
+    {
+    const TInt stMhz = StockMhz();
+    aOut.iSupported = EFalse;
+    aOut.iActive = EFalse;
+    aOut.iK = 0;
+    aOut.iMhz = stMhz;
+    aOut.iStockMhz = stMhz;
+    aOut.iDvfsMaxOn = EFalse;
+
+    TInt simAct = 0, simK = 0, simDvfs = 0, simMax = 48;
+    if (EmuSimRead(simAct, simK, simDvfs, simMax))
+        {
+        aOut.iSupported = ETrue;
+        aOut.iActive = (simAct != 0 && simK > 0);
+        aOut.iK = aOut.iActive ? simK : 0;
+        aOut.iMhz = MhzForK(aOut.iK);
+        aOut.iDvfsMaxOn = (simDvfs != 0);
+        return;
+        }
+
+    TInt uid = 0;
+    HAL::Get(HALData::EMachineUid, uid);
+    if ((TUint32)uid != 0x20014DD0u)
+        return;
+
+    TBool spPatched = EFalse;
+    TInt k = 0;
+    const TUint32 spAddr = FindSetPllWithK(spPatched, k);
+    TUint32 qAddr = 0, mAddr = 0;
+    TBool qPat = EFalse, mPat = EFalse;
+    const TBool dvfsFound = FindDvfsHalTargets(qAddr, mAddr, qPat, mPat);
+
+    aOut.iSupported = (spAddr != 0 && RomEquals(KBody, KBodyOrig, 8));
+    if (spAddr != 0 && spPatched && k > 0)
+        {
+        aOut.iActive = ETrue;
+        aOut.iK = k;
+        aOut.iMhz = MhzForK(k);
+        }
+    if (dvfsFound && mPat)
+        aOut.iDvfsMaxOn = ETrue;
+    }
+
+TBool E72OcEngine::SetDvfsMaxLockOnly(TBool aEnable)
+    {
+    TInt simAct = 0, simK = 0, simDvfs = 0, simMax = 48;
+    if (EmuSimRead(simAct, simK, simDvfs, simMax))
+        {
+        EmuSimWrite(simAct, simK, aEnable ? 1 : 0, simMax);
+        return ETrue;
+        }
+    TInt uid = 0;
+    HAL::Get(HALData::EMachineUid, uid);
+    if ((TUint32)uid != 0x20014DD0u) return EFalse;
+
+    User::LoadLogicalDevice(KPatcherFile);
+    RPatcherProbeChannel pc;
+    if (pc.Open() != KErrNone) return EFalse;
+    const TBool ok = DvfsHalWriteLock(pc, aEnable);
+    if (aEnable)
+        PureSpinUs(25000u);
+    pc.Close();
+    return ok;
+    }
+
+void E72OcEngine::ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallbackK, TFastApplyResult& aOut)
+    {
+    if (aK <= 0)
+        {
+        ResetToStock(aOut);
+        return;
+        }
+    if (aK > 52) aK = 52;
+    const TInt stMhz = StockMhz();
+    aOut.iState = EFastFail;
+    aOut.iRequestedK = aK;
+    aOut.iAppliedK = 0;
+    aOut.iAppliedMhz = stMhz;
+    aOut.iMeasuredMhz = stMhz;
+    aOut.iDvfsMaxOn = EFalse;
+    aOut.iPatcherErr = 0;
+    aOut.iDvfsErr = 0;
+
+    TInt simAct = 0, simK = 0, simDvfs = 0, simMax = 48;
+    if (EmuSimRead(simAct, simK, simDvfs, simMax))
+        {
+        User::After(380000);
+        if (aK > simMax + 1)
+            {
+            const TInt fb = simMax + 1;
+            aOut.iAppliedK = fb;
+            aOut.iAppliedMhz = MhzForK(fb);
+            aOut.iMeasuredMhz = aOut.iAppliedMhz;
+            aOut.iDvfsMaxOn = aKeepDvfsMax;
+            aOut.iState = EFastDropped;
+            EmuSimWrite(1, fb, aKeepDvfsMax ? 1 : 0, simMax);
+            return;
+            }
+        aOut.iState = EFastOk;
+        aOut.iAppliedK = aK;
+        aOut.iAppliedMhz = MhzForK(aK);
+        aOut.iMeasuredMhz = aOut.iAppliedMhz;
+        aOut.iDvfsMaxOn = aKeepDvfsMax;
+        EmuSimWrite(1, aK, aKeepDvfsMax ? 1 : 0, simMax);
+        return;
+        }
+
+    TBool spPatched = EFalse;
+    gSetPllAddr = FindSetPll(spPatched);
+    if (!gSetPllAddr)
+        return;
+
+    CFastKernelSession ses;
+    if (!ses.Open(aOut.iPatcherErr, aOut.iDvfsErr))
+        return;
+
+    const TUint32 div3004 = ses.Read32(0xC6033004u);
+    if (((div3004 >> 6) & 3u) != 2u)
+        {
+        ses.Close();
+        return;
+        }
+
+    const TUint32 initPll = ses.Read32(KPllReg) & 0xffffu;
+    const TInt initN = (TInt)(initPll & 0x1fu);
+    const TInt initM = (TInt)((initPll >> 5) & 0x7ffu);
+    if (spPatched && !IsTopOpNM(initN, initM))
+        {
+        SetPllWrite(ses.iPc, 0, ETrue);
+        spPatched = EFalse;
+        }
+
+    DvfsHalWriteLock(ses.iPc, ETrue);
+
+    TInt curN = 0, curM = 0;
+    if (!EnsureOnPll0Top(ses, curN, curM))
+        {
+        DvfsHalWriteLock(ses.iPc, EFalse);
+        ses.Close();
+        return;
+        }
+
+    if (!spPatched && !HasStockBaselineFile() && curN >= 1 && curM >= 80)
+        SaveStockBaseline(curN, curM, div3004);
+
+    if (spPatched)
+        SetPllWrite(ses.iPc, 0, ETrue);
+
+    TInt baseLoopStock = 0;
+    if (curN == gStockN && curM == gStockM)
+        baseLoopStock = MeasureLoopClean(1800000u);
+
+    TInt lim = 999, trying = 0;
+    StateRead(lim, trying);
+    if (aK >= 45)
+        StateWrite(lim, aK);
+
+    // 1. Try up to 4 times to lock the EXACT user-requested clock (using N=5 + B/12 for K>=47!)
+    TInt realMhz = 0;
+    const TBool ok = TryLockLevelNoLag(ses, curN, curM, aK, baseLoopStock, StockMhz(), 4, realMhz);
+
+    if (aK >= 45)
+        StateWrite(lim, 0);
+
+    if (ok)
+        {
+        TInt tn = gStockN, tm = gStockM;
+        TBool b12 = EFalse;
+        TargetNMForK(aK, tn, tm, b12);
+        SetPllWriteNM(ses.iPc, tn, tm, EFalse);
+        if (!aKeepDvfsMax)
+            DvfsHalWriteLock(ses.iPc, EFalse);
+        aOut.iState = EFastOk;
+        aOut.iAppliedK = aK;
+        aOut.iAppliedMhz = MhzForK(aK);
+        aOut.iMeasuredMhz = realMhz;
+        aOut.iDvfsMaxOn = aKeepDvfsMax;
+        gResK = aK; gResMhz = aOut.iAppliedMhz; gResState = 1;
+        ses.Close();
+        return;
+        }
+
+    // 2. Requested K genuinely collapsed/lagged even after 4 retries:
+    //    Walk down 1 notch at a time (aK-1, aK-2, ...) to hold the HIGHEST non-lagging clock!
+    TInt floorK = (aSafeFallbackK > 0 && aSafeFallbackK < aK) ? aSafeFallbackK : 36;
+    if (floorK > aK - 1) floorK = aK - 1;
+    if (floorK < 8) floorK = 8;
+
+    for (TInt tryK = aK - 1; tryK >= floorK; --tryK)
+        {
+        TInt fbReal = 0;
+        if (TryLockLevelNoLag(ses, curN, curM, tryK, baseLoopStock, StockMhz(), 2, fbReal))
+            {
+            TInt tn = gStockN, tm = gStockM;
+            TBool b12 = EFalse;
+            TargetNMForK(tryK, tn, tm, b12);
+            SetPllWriteNM(ses.iPc, tn, tm, EFalse);
+            if (!aKeepDvfsMax)
+                DvfsHalWriteLock(ses.iPc, EFalse);
+            aOut.iState = EFastDropped;
+            aOut.iAppliedK = tryK;
+            aOut.iAppliedMhz = MhzForK(tryK);
+            aOut.iMeasuredMhz = fbReal;
+            aOut.iDvfsMaxOn = aKeepDvfsMax;
+            gResK = tryK; gResMhz = aOut.iAppliedMhz; gResState = 2;
+            ses.Close();
+            return;
+            }
+        }
+
+    // 3. Ultimate safety net: restore exact factory stock baseline
+    ses.AtomicSetPll(gStockN, gStockM, 0, 0, ETrue);
+    PureSpinUs(12000u);
+    ses.SetDomainB12(EFalse);
+    SetPllWrite(ses.iPc, 0, ETrue);
+    DvfsHalWriteLock(ses.iPc, EFalse);
+    aOut.iState = EFastUnstable;
+    aOut.iAppliedK = 0;
+    aOut.iAppliedMhz = StockMhz();
+    aOut.iMeasuredMhz = StockMhz();
+    aOut.iDvfsMaxOn = EFalse;
+    gResK = 0; gResMhz = StockMhz(); gResState = 3;
+    ses.Close();
+    }
+
+void E72OcEngine::ResetToStock(TFastApplyResult& aOut)
+    {
+    EnsureStockLoaded();
+    const TInt stMhz = StockMhz();
+    aOut.iState = EFastFail;
+    aOut.iRequestedK = 0;
+    aOut.iAppliedK = 0;
+    aOut.iAppliedMhz = stMhz;
+    aOut.iMeasuredMhz = stMhz;
+    aOut.iDvfsMaxOn = EFalse;
+    aOut.iPatcherErr = 0;
+    aOut.iDvfsErr = 0;
+
+    if (SpinRunning())
+        SpinStop();
+    SetRunLock(EFalse);
+
+    TInt simAct = 0, simK = 0, simDvfs = 0, simMax = 48;
+    if (EmuSimRead(simAct, simK, simDvfs, simMax))
+        {
+        User::After(280000);
+        EmuSimWrite(0, 0, 0, simMax);
+        aOut.iState = EFastResetOk;
+        gResK = 0; gResMhz = stMhz; gResState = 0;
+        return;
+        }
+
+    TBool spPatched = EFalse;
+    gSetPllAddr = FindSetPll(spPatched);
+
+    CFastKernelSession ses;
+    if (!ses.Open(aOut.iPatcherErr, aOut.iDvfsErr))
+        return;
+
+    const TUint32 r0 = ses.Read32(KPllReg) & 0xffffu;
+    TInt curN = (TInt)(r0 & 0x1fu);
+    TInt curM = (TInt)((r0 >> 5) & 0x7ffu);
+    if (IsTopOpNM(curN, curM) && !(curN == gStockN && curM == gStockM))
+        {
+        DvfsHalWriteLock(ses.iPc, ETrue);
+        if (!ses.TransitionToNM(curN, curM, gStockN, gStockM, EFalse))
+            {
+            ses.AtomicSetPll(gStockN, gStockM, 0, 0, ETrue);
+            PureSpinUs(12000u);
+            }
+        }
+    ses.SetDomainB12(EFalse);
+
+    if (gSetPllAddr)
+        SetPllWrite(ses.iPc, 0, ETrue);
+
+    DvfsHalWriteLock(ses.iPc, EFalse);
+    ses.Close();
+
+    User::After(120000);
+    TBool stillPat = EFalse;
+    FindSetPll(stillPat);
+    TUint32 qAddr = 0, mAddr = 0;
+    TBool qPat = EFalse, mPat = EFalse;
+    FindDvfsHalTargets(qAddr, mAddr, qPat, mPat);
+    const TBool cleanRom = (!stillPat && !qPat && !mPat && RomEquals(KBody, KBodyOrig, 8));
+
+    aOut.iState = cleanRom ? EFastResetOk : EFastFail;
+    aOut.iAppliedK = 0;
+    aOut.iAppliedMhz = StockMhz();
+    aOut.iMeasuredMhz = StockMhz();
+    aOut.iDvfsMaxOn = EFalse;
+    gResK = 0; gResMhz = StockMhz(); gResState = 0;
+    }
+
+TBool E72OcEngine::CheckCalibrationBreadcrumb(TCalibResult& aOut)
+    {
+    const TInt stMhz = StockMhz();
+    aOut.iSuccess = EFalse;
+    aOut.iRecoveredFromReboot = EFalse;
+    aOut.iStockMhz = stMhz;
+    aOut.iMaxPassedK = 0;
+    aOut.iRecommendedK = 44;
+    aOut.iRecommendedMhz = MhzForK(44);
+    aOut.iCeilingK = 999;
+    aOut.iPatcherErr = 0;
+    aOut.iDvfsErr = 0;
+
+    TInt done = 0, lastGood = 0, ceilK = 999, tryingK = 0, recK = 44;
+    CalibFileRead(done, lastGood, ceilK, tryingK, recK);
+    if (done == 0 && tryingK > 0)
+        {
+        if (tryingK < ceilK) ceilK = tryingK;
+        if (lastGood <= 0) lastGood = (tryingK > 16) ? (tryingK - 4) : 8;
+        recK = ComputeRecommendedK(lastGood);
+        CalibFileWrite(1, lastGood, ceilK, 0, recK);
+
+        TInt sLim = 999, sTry = 0;
+        StateRead(sLim, sTry);
+        if (ceilK < sLim) StateWrite(ceilK, 0);
+
+        aOut.iSuccess = ETrue;
+        aOut.iRecoveredFromReboot = ETrue;
+        aOut.iStockMhz = StockMhz();
+        aOut.iMaxPassedK = lastGood;
+        aOut.iRecommendedK = recK;
+        aOut.iRecommendedMhz = MhzForK(recK);
+        aOut.iCeilingK = ceilK;
+        return ETrue;
+        }
+    return EFalse;
+    }
+
+void E72OcEngine::RunCalibration(TCalibProgressFn aProgFn, TAny* aProgPtr, TBool aKeepDvfsMax, TCalibResult& aOut)
+    {
+    aOut.iSuccess = EFalse;
+    aOut.iRecoveredFromReboot = EFalse;
+    aOut.iStockMhz = StockMhz();
+    aOut.iMaxPassedK = 0;
+    aOut.iRecommendedK = 44;
+    aOut.iRecommendedMhz = MhzForK(44);
+    aOut.iCeilingK = 999;
+    aOut.iPatcherErr = 0;
+    aOut.iDvfsErr = 0;
+
+    static const TInt KCand[] = { 0, 16, 24, 30, 34, 38, 40, 42, 43, 44, 45, 46, 47, 48 };
+    const TInt KCount = (TInt)(sizeof(KCand) / sizeof(KCand[0]));
+
+    TInt simAct = 0, simK = 0, simDvfs = 0, simMax = 48;
+    if (EmuSimRead(simAct, simK, simDvfs, simMax))
+        {
+        SaveStockBaseline(8, 140, 0x2491u);
+        TInt lastGood = 16, ceilK = 999;
+        for (TInt i = 0; i < KCount; ++i)
+            {
+            const TInt k = KCand[i];
+            if (aProgFn) aProgFn(i + 1, KCount, k, MhzForK(k), aProgPtr);
+            User::After(110000);
+            if (k == 0) continue;
+            if (k > simMax) { ceilK = k; break; }
+            lastGood = k;
+            }
+        const TInt recK = ComputeRecommendedK(lastGood);
+        CalibFileWrite(1, lastGood, ceilK, 0, recK);
+        EmuSimWrite(1, recK, aKeepDvfsMax ? 1 : 0, simMax);
+        aOut.iSuccess = ETrue;
+        aOut.iStockMhz = StockMhz();
+        aOut.iMaxPassedK = lastGood;
+        aOut.iRecommendedK = recK;
+        aOut.iRecommendedMhz = MhzForK(recK);
+        aOut.iCeilingK = ceilK;
+        return;
+        }
+
+    TBool spPatched = EFalse;
+    gSetPllAddr = FindSetPll(spPatched);
+    if (!gSetPllAddr)
+        return;
+
+    CFastKernelSession ses;
+    if (!ses.Open(aOut.iPatcherErr, aOut.iDvfsErr))
+        return;
+
+    const TUint32 div3004 = ses.Read32(0xC6033004u);
+    if (((div3004 >> 6) & 3u) != 2u)
+        {
+        ses.Close();
+        return;
+        }
+
+    TInt curN = 0, curM = 0;
+    if (!PrepareCalibStockBaseline(ses, spPatched, div3004, curN, curM))
+        {
+        ses.Close();
+        return;
+        }
+    spPatched = EFalse;
+
+    if (aProgFn)
+        {
+        aProgFn(1, KCount, 0, StockMhz(), aProgPtr);
+        User::After(40000);
+        }
+
+    const TInt stockMhz = StockMhz();
+    const TInt baseLoopStock = MeasureLoopClean(2200000u);
+
+    TInt sLim = 999, sTry = 0;
+    StateRead(sLim, sTry);
+    TInt prevDone = 0, prevGood = 0, prevCeil = 999, prevTry = 0, prevRec = 44;
+    CalibFileRead(prevDone, prevGood, prevCeil, prevTry, prevRec);
+    TInt ceilK = (prevCeil < sLim) ? prevCeil : sLim;
+    TInt lastGood = 0;
+
+    for (TInt i = 1; i < KCount; ++i)
+        {
+        const TInt k = KCand[i];
+        if (k >= ceilK)
+            break;
+
+        User::ResetInactivityTime();
+        if (aProgFn)
+            {
+            aProgFn(i + 1, KCount, k, MhzForK(k), aProgPtr);
+            User::After(40000);
+            }
+
+        CalibFileWrite(0, lastGood, ceilK, k, ComputeRecommendedK(lastGood > 0 ? lastGood : 16));
+
+        TInt tn = gStockN, tm = gStockM;
+        TBool b12 = EFalse;
+        TargetNMForK(k, tn, tm, b12);
+        const TInt expectMhz = MhzFromNM(tn, tm);
+
+        TBool stepOk = ses.TransitionToNM(curN, curM, tn, tm, b12);
+        TInt realMhz = 0;
+        if (stepOk)
+            {
+            stepOk = VerifyCalibrationStrict(expectMhz, baseLoopStock, stockMhz, realMhz, k);
+            if (!stepOk && k >= 45)
+                {
+                ses.AtomicSetPll(gStockN, gStockM + 44, 0, 0, ETrue);
+                PureSpinUs(15000u);
+                curN = gStockN; curM = gStockM + 44;
+                if (ses.TransitionToNM(curN, curM, tn, tm, b12))
+                    stepOk = VerifyCalibrationStrict(expectMhz, baseLoopStock, stockMhz, realMhz, k + 100);
+                }
+            }
+
+        if (!stepOk)
+            {
+            ceilK = k;
+            const TInt safeK = (lastGood > 0) ? lastGood : 0;
+            TInt sn = gStockN, sm = gStockM;
+            TBool sb12 = EFalse;
+            TargetNMForK(safeK, sn, sm, sb12);
+            ses.AtomicSetPll(sn, sm, 0, 0, ETrue);
+            PureSpinUs(15000u);
+            curN = sn; curM = sm;
+            if (!sb12) ses.SetDomainB12(EFalse);
+            CalibFileWrite(0, lastGood, ceilK, 0, ComputeRecommendedK(lastGood));
+            break;
+            }
+
+        lastGood = k;
+        CalibFileWrite(0, lastGood, ceilK, 0, ComputeRecommendedK(lastGood));
+        }
+
+    const TInt recK = ComputeRecommendedK(lastGood);
+    CalibFileWrite(1, lastGood, ceilK, 0, recK);
+
+    if (recK > 0)
+        {
+        TInt rn = gStockN, rm = gStockM;
+        TBool rb12 = EFalse;
+        TargetNMForK(recK, rn, rm, rb12);
+        TInt chkMhz = 0;
+        if (TryLockLevelNoLag(ses, curN, curM, recK, baseLoopStock, stockMhz, 2, chkMhz))
+            {
+            SetPllWriteNM(ses.iPc, rn, rm, EFalse);
+            if (!aKeepDvfsMax)
+                DvfsHalWriteLock(ses.iPc, EFalse);
+            gResK = recK; gResMhz = MhzForK(recK); gResState = 1;
+            }
+        else
+            {
+            ses.AtomicSetPll(gStockN, gStockM, 0, 0, ETrue);
+            ses.SetDomainB12(EFalse);
+            SetPllWrite(ses.iPc, 0, ETrue);
+            DvfsHalWriteLock(ses.iPc, EFalse);
+            }
+        }
+    else
+        {
+        ses.AtomicSetPll(gStockN, gStockM, 0, 0, ETrue);
+        ses.SetDomainB12(EFalse);
+        SetPllWrite(ses.iPc, 0, ETrue);
+        DvfsHalWriteLock(ses.iPc, EFalse);
+        }
+
+    ses.Close();
+
+    aOut.iSuccess = (lastGood > 0);
+    aOut.iStockMhz = StockMhz();
+    aOut.iMaxPassedK = lastGood;
+    aOut.iRecommendedK = recK;
+    aOut.iRecommendedMhz = MhzForK(recK);
+    aOut.iCeilingK = ceilK;
     }

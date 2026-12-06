@@ -1,0 +1,10 @@
+# build output
+build_E72Oc.log
+build_icon.log
+sis/E72Oc_build.pkg
+# python / editor
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+Thumbs.db

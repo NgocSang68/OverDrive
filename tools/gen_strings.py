@@ -1,215 +1,307 @@
 # -*- coding: utf-8 -*-
-# Sinh src/E72OcStrData.h tu bang chuoi 3 ngon ngu (EN / VI co dau / ID). Chay: python3 tools/gen_strings.py
-# Dung mang TUint16 de khong phu thuoc ma hoa file nguon / -fshort-wchar cua trinh bien Symbian.
+# OverDrive v68 (Version 2.6.68) - Bo cuc L5/L4/L1, 12 mau (C2 mac dinh), Kim K1, Vach ngan N3, Co chu 12 thuong
 import os, sys
 
 T = []  # (ID, en, vi, id)
 def S(i, en, vi, idn): T.append((i, en, vi, idn))
 
+# ---- Ten app goc tieng Anh & ngon ngu ----
+S('APPNAME',   'OverDrive', 'OverDrive', 'OverDrive')
+S('LN0',       'English', 'English', 'English')
+S('LN1',       'Vietnamese', 'Vietnamese', 'Vietnamese')
+S('LN2',       'Indonesia', 'Indonesia', 'Indonesia')
 
-S('APPNAME', 'OverDrive', 'OverDrive', 'OverDrive')
-S('LN0', 'English', 'English', 'English')
-S('LN1', 'Tiếng Việt', 'Tiếng Việt', 'Tiếng Việt')
-S('LN2', 'Bahasa Indonesia', 'Bahasa Indonesia', 'Bahasa Indonesia')
-S('M_CLOCK', 'Select clock', 'Chọn xung nhịp', 'Pilih kecepatan CPU')
-S('M_LANG',  'Language & font', 'Ngôn ngữ & cỡ chữ', 'Bahasa & font')
-S('M_GUIDE', 'Guide', 'Hướng dẫn', 'Panduan')
-S('M_ABOUT', 'About', 'Giới thiệu', 'Tentang')
-S('M_DEV',   'Developer options', 'Dành cho nhà phát triển', 'Opsi pengembang')
-S('MS_GUIDE', 'Which level, patch on or off, what next', 'Chọn mức nào, bật hay tắt patch, làm gì tiếp', 'Level mana, patch aktif atau tidak, langkah lanjut')
-S('MS_ABOUT', 'About this app and its author', 'Về ứng dụng và tác giả', 'Tentang aplikasi dan pembuatnya')
-S('MS_DEV',   'Experiments and logs (risky)', 'Thử nghiệm và nhật ký (rủi ro)', 'Eksperimen dan log (berisiko)')
-S('DEFAULT', 'Default', 'Mặc định', 'Default')
-S('STOCK', 'Stock speed', 'Xung gốc', 'Kecepatan asli')
-S('ACTIVE', 'Active', 'Đang chạy', 'Aktif')
-S('GAIN', 'faster than stock', 'so với xung gốc', 'dari kecepatan asli')
+S('FL_TITLE',  'Select Language', 'Select Language', 'Select Language')
+S('FL_SUB',    'Choose display language to continue', 'Chọn ngôn ngữ hiển thị để tiếp tục', 'Pilih bahasa tampilan untuk lanjut')
 
-# ---- cỡ chữ ----
-S('FONT', 'Font size', 'Cỡ chữ', 'Ukuran font')
-S('FS0', 'Smallest', 'Nhỏ nhất', 'Terkecil')
-S('FS1', 'Small', 'Nhỏ', 'Kecil')
-S('FS2', 'Medium', 'Vừa', 'Sedang')
-S('FS3', 'Large', 'Lớn', 'Besar')
-S('FS4', 'Largest', 'Lớn nhất', 'Terbesar')
-S('FONT_HINT', 'Left / Right: change size', 'Trái / Phải: đổi cỡ chữ', 'Kiri / Kanan: ubah ukuran')
+S('SK_SELECT', 'Select', 'Chọn', 'Pilih')
+S('SK_OK',     'OK', 'OK', 'OK')
+S('SK_APPLY',  'Apply', 'Áp dụng', 'Terapkan')
+S('SK_TOGGLE', 'Toggle', 'Bật / Tắt', 'Ubah')
+S('SK_CHANGE', 'Change', 'Đổi', 'Ganti')
+S('SK_SCROLL', 'Scroll', 'Cuộn xuống', 'Gulir')
+S('SK_START',  'Start', 'Bắt đầu', 'Mulai')
+S('SK_EXITAPP','Exit app', 'Thoát app', 'Keluar')
+S('SK_BACK',   'Back', 'Quay lại', 'Kembali')
+S('SK_EXIT',   'Exit', 'Thoát', 'Keluar')
 
-# ---- chọn xung ----
-S('T44', 'Most stable (recommended)', 'Ổn định nhất (khuyên dùng)', 'Paling stabil (disarankan)')
-S('T45', 'Stable', 'Ổn định', 'Stabil')
-S('T46', 'Acceptable', 'Tạm chấp nhận', 'Cukup')
-S('T47', 'Unstable', 'Không ổn định', 'Tidak stabil')
-S('T48', 'Unstable - highest risk', 'Không ổn định - rủi ro cao nhất', 'Tidak stabil - risiko tertinggi')
-S('TG44', 'Most stable', 'Ổn định nhất', 'Paling stabil')
-S('TG45', 'Stable', 'Ổn định', 'Stabil')
-S('TG46', 'Acceptable', 'Tạm chấp nhận', 'Cukup')
-S('TG47', 'Unstable', 'Kém ổn định', 'Tidak stabil')
-S('TG48', 'Highest risk', 'Rủi ro cao nhất', 'Risiko tertinggi')
-S('HINT_OK', 'OK: details and options. Dot = default level.', 'OK: xem chi tiết và tuỳ chọn. Chấm tròn = mức mặc định.', 'OK: detail dan opsi. Titik = level default.')
-S('D44', 'Highest level that passed every stability test. The best choice for everyday use and games.',
-         'Mức cao nhất vượt qua mọi bài kiểm tra ổn định. Lựa chọn tốt nhất cho dùng hằng ngày và chơi game.',
-         'Level tertinggi yang lulus semua uji stabilitas. Pilihan terbaik untuk pemakaian harian dan game.')
-S('D45', 'Stable. About 0.5% faster than the 785 MHz level, which you will not notice.',
-         'Ổn định. Nhanh hơn mức 785 MHz khoảng 0,5%, gần như không cảm nhận được.',
-         'Stabil. Sekitar 0,5% lebih cepat dari level 785 MHz, hampir tidak terasa.')
-S('D46', 'Acceptable. Screen noise may appear now and then after a while. No real gain over the 785 MHz level.',
-         'Tạm chấp nhận. Thỉnh thoảng có thể nhiễu hình sau một lúc dùng. Không hơn mức 785 MHz là bao.',
-         'Cukup. Layar kadang bisa berbintik setelah beberapa saat. Tidak lebih cepat dari level 785 MHz.')
-S('D47', 'May cause lag, screen flicker and noise, and the phone may restart by itself. Not recommended.',
-         'Có thể bị giật lag, nháy và nhiễu màn hình, máy có thể tự khởi động lại. Không khuyên dùng.',
-         'Bisa lag, layar berkedip dan berbintik, ponsel bisa restart sendiri. Tidak disarankan.')
-S('D48', 'Highest risk: lag, screen flicker and noise, and the phone may restart. Not recommended.',
-         'Rủi ro cao nhất: giật lag, nháy và nhiễu màn hình, máy có thể khởi động lại. Không khuyên dùng.',
-         'Risiko tertinggi: lag, layar berkedip dan berbintik, ponsel bisa restart. Tidak disarankan.')
-S('C_NOTE', 'From 785 to 802 MHz the clock rises only about 2%. Game FPS is practically the same: the difference is too small to notice.',
-            'Từ 785 lên 802 MHz xung chỉ tăng thêm khoảng 2%. FPS trong game gần như không khác nhau, chênh lệch quá nhỏ để nhận ra.',
-            'Dari 785 ke 802 MHz kecepatan hanya naik sekitar 2%. FPS game nyaris sama, bedanya terlalu kecil untuk terasa.')
-S('PRE_H', 'Before you apply', 'Trước khi áp dụng', 'Sebelum menerapkan')
-S('PRE_P', 'You do NOT need to enable or disable anything in RomPatcher+ first. Just apply the clock. Afterwards you may turn the Always_Max_CPU_Speed patch on if you want the clock held at max all the time (see Guide).',
-           'KHÔNG cần bật hay tắt gì trong RomPatcher+ trước. Cứ áp dụng xung. Sau đó, nếu muốn xung luôn giữ ở mức max thì có thể bật patch Always_Max_CPU_Speed (xem mục Hướng dẫn).',
-           'TIDAK perlu mengaktifkan atau mematikan apa pun di RomPatcher+ lebih dulu. Langsung terapkan saja. Setelah itu, jika ingin kecepatan selalu di level max, aktifkan patch Always_Max_CPU_Speed (lihat Panduan).')
-S('OK_OPT', 'Press OK for options: Apply now / Set as default.', 'Bấm OK để chọn: Áp dụng ngay / Đặt làm mặc định.', 'Tekan OK untuk memilih: Terapkan sekarang / Jadikan default.')
+# ---- Nhan trang thai ngan gon (khong ngoac don, khong RAM, khong dau cham tron) ----
+S('ST_OC_ON',    'ACTIVE', 'ĐANG ÉP XUNG', 'AKTIF')
+S('ST_STOCK_P',  'STOCK', 'XUNG GỐC', 'STANDAR')
+S('ST_UNSUP',    'UNSUPPORTED', 'THIẾU DRIVER', 'TANPA DRIVER')
+S('ST_DVFS_ON',  'Hold Max: ON', 'Giữ đỉnh: Bật', 'Tahan Maks: ON')
+S('ST_DVFS_OFF', 'Hold Max: OFF', 'Giữ đỉnh: Tắt', 'Tahan Maks: OFF')
+S('DEFAULT',     'Stable', 'Ổn định', 'Stabil')
+S('STOCK',       'Stock', 'Gốc', 'Asli')
+S('ACTIVE',      'Running', 'Đang chạy', 'Aktif')
+S('GAIN',        'Gain', 'Tăng', 'Naik')
+S('ITEM_WORD',   'Item', 'Mục', 'Item')
+S('CUR_MHZ',     'MHz current', 'MHz hiện tại', 'MHz saat ini')
 
-S('A_APPLY', 'Apply now', 'Áp dụng ngay', 'Terapkan sekarang')
-S('A_DEFAULT', 'Set as default', 'Đặt làm mặc định', 'Jadikan default')
-S('A_CANCEL', 'Cancel', 'Huỷ', 'Batal')
-S('A_RISK', 'Risky level! Continue only if you accept lag or restarts.',
-            'Mức rủi ro! Chỉ tiếp tục nếu bạn chấp nhận giật lag hoặc khởi động lại.',
-            'Level berisiko! Lanjutkan hanya jika Anda menerima lag atau restart.')
-S('A_DEFSET', 'Default set', 'Đã đặt mặc định', 'Default diatur')
+# ---- Menu chinh (ben ngoai dung STT vuong bo goc 1..9) ----
+S('M_QUICK',     'Quick apply', 'Áp dụng nhanh', 'Terapkan cepat')
+S('M_CLOCK',     'Select clock', 'Chọn mức xung', 'Pilih kecepatan')
+S('M_RESET',     'Reset to stock', 'Khôi phục gốc', 'Reset ke asli')
+S('M_DVFS',      'Hold max clock', 'Giữ xung tối đa', 'Tahan maks')
+S('MS_DVFS_ON',  'ON: Always stays at selected clock', 'Bật: Xung luôn luôn giữ ở mức đã chọn', 'ON: Selalu tahan di level terpilih')
+S('MS_DVFS_OFF', 'OFF: Light tasks lower, heavy reach peak', 'Tắt: Tác vụ nhẹ tự hạ, nặng tự đạt đỉnh', 'OFF: Tugas ringan turun, berat ke puncak')
+S('M_CALIB',     'Re-measure stable', 'Đo lại mức ổn định', 'Ukur ulang stabil')
+S('M_LANG',      'Display & Language', 'Giao diện & Ngôn ngữ', 'Tampilan & Bahasa')
+S('M_GUIDE',     'User guide', 'Hướng dẫn', 'Panduan')
+S('M_ABOUT',     'About', 'Giới thiệu', 'Tentang')
+S('M_DEV',       'Developer tools', 'Công cụ nâng cao', 'Alat pengembang')
 
-S('AP_TITLE', 'Applying', 'Đang áp dụng', 'Menerapkan')
-S('AP_MSG', 'Please wait about 1 minute and do not press any key.',
-            'Vui lòng đợi khoảng 1 phút, đừng bấm phím nào.',
-            'Harap tunggu sekitar 1 menit, jangan tekan tombol apa pun.')
+# ---- Ghi chu ngan gon o hop day khung trai ----
+S('MN_N0',       'Apply saved stable level', 'Áp dụng ngay mức ổn định', 'Terapkan level stabil')
+S('MN_N1',       'Choose K=8 to K=52', 'Chọn mức xung K=8 – K=52', 'Pilih level K=8 – K=52')
+S('MN_N2',       'Return to factory clock', 'Khôi phục về xung gốc', 'Kembali ke kecepatan asli')
+S('MN_N4',       'Auto-find stable level', 'Tự động dò mức ổn định', 'Cari otomatis batas stabil')
+S('MN_N5',       'Layout, color, font & language', 'Bố cục, màu, cỡ chữ & ngôn ngữ', 'Tata letak, warna & bahasa')
+S('MN_N6',       'Usage tips & notes', 'Cách dùng & lưu ý quan trọng', 'Cara pakai & catatan')
+S('MN_N7',       'OverDrive 2.6 Build v68', 'OverDrive 2.6 Bản v68', 'OverDrive 2.6 Build v68')
+S('MN_N8',       'Hardware diagnostics', 'Kiểm tra phần cứng', 'Diagnostik perangkat')
 
-S('R_OK', 'Done!', 'Xong!', 'Selesai!')
-S('R_OK_MSG', 'The clock is active. You can exit the app now. It stays until the phone restarts.',
-              'Xung đã được áp dụng. Bạn có thể thoát app ngay. Xung giữ cho đến khi máy khởi động lại.',
-              'Kecepatan sudah aktif. Anda boleh keluar dari aplikasi. Bertahan sampai ponsel restart.')
-S('R_PATCH_H', 'Keep the max clock all the time?', 'Muốn xung luôn ở mức max?', 'Ingin kecepatan selalu max?')
-S('R_PATCH_P', 'Optional: open RomPatcher+ and turn the Always_Max_CPU_Speed patch on (if it is already on, turn it off and on again).',
-               'Tuỳ chọn: mở RomPatcher+ và bật patch Always_Max_CPU_Speed (nếu đang bật sẵn thì tắt đi rồi bật lại).',
-               'Opsional: buka RomPatcher+ lalu aktifkan patch Always_Max_CPU_Speed (jika sudah aktif, matikan lalu aktifkan lagi).')
-S('R_PATCH_ON', 'Patch ON: the phone stays at this clock all the time.',
-                'Bật patch: máy luôn chạy ở xung này mọi lúc.',
-                'Patch AKTIF: ponsel selalu di kecepatan ini.')
-S('R_PATCH_OFF', 'Patch OFF: it reaches this clock only in games and heavy scenes, so the phone stays cooler and saves battery.',
-                 'Không bật patch: máy chỉ lên xung này khi chơi game hoặc cảnh nặng, đỡ nóng máy và tiết kiệm pin.',
-                 'Patch MATI: hanya naik ke kecepatan ini saat game dan adegan berat, jadi lebih dingin dan hemat baterai.')
-S('R_PATCH_F', 'If the patch cannot be turned on, restart the phone, enable it, then apply the clock again.',
-               'Nếu không bật được patch, hãy khởi động lại máy, bật patch rồi áp dụng xung lại.',
-               'Jika patch tidak bisa diaktifkan, restart ponsel, aktifkan patch, lalu terapkan kecepatan lagi.')
-S('R_ONCE', 'To choose another level, exit and reopen the app.',
-            'Muốn chọn mức khác, hãy thoát và mở lại app.',
-            'Untuk memilih level lain, keluar lalu buka aplikasi lagi.')
-S('R_DROP_T', 'Lowered to 785 MHz', 'Đã hạ về 785 MHz', 'Diturunkan ke 785 MHz')
-S('R_DROP', 'That level was unstable, so it was lowered automatically to 785 MHz.',
-            'Mức đó không ổn định nên đã tự động hạ về 785 MHz.',
-            'Level itu tidak stabil sehingga otomatis diturunkan ke 785 MHz.')
-S('R_UNST_T', 'Unstable', 'Không ổn định', 'Tidak stabil')
-S('R_UNST', 'The level was unstable, so the overclock was cancelled. Exit the app. If the phone still lags, restart it.',
-            'Mức này không ổn định nên đã huỷ ép xung. Hãy thoát app. Nếu máy vẫn giật lag, hãy khởi động lại máy.',
-            'Level ini tidak stabil sehingga overclock dibatalkan. Keluar dari aplikasi. Jika ponsel masih lag, restart ponsel.')
-S('R_FAIL_T', 'Not applied', 'Chưa áp dụng được', 'Belum diterapkan')
-S('R_FAIL', 'The clock could not be applied. Try restarting the phone, then open the app and apply again. The app needs the RomPatcher+ driver and a supported phone (tested: Nokia E72). Details are in the log file.',
-            'Chưa áp dụng được xung. Hãy thử khởi động lại máy, rồi mở app và áp dụng lại. App cần driver của RomPatcher+ và máy được hỗ trợ (đã thử: Nokia E72). Chi tiết xem trong file log.',
-            'Kecepatan belum bisa diterapkan. Coba restart ponsel, lalu buka aplikasi dan terapkan lagi. Aplikasi butuh driver RomPatcher+ dan ponsel yang didukung (diuji: Nokia E72). Detail ada di file log.')
-S('R_LOCKED', 'A clock was already applied in this session. Exit and reopen the app to change it.',
-              'Đã áp dụng xung trong lần mở app này. Hãy thoát và mở lại app để đổi.',
-              'Kecepatan sudah diterapkan pada sesi ini. Keluar lalu buka aplikasi lagi untuk mengubahnya.')
+# ---- Cai dat Giao dien trong suot truc tiep: Bo cuc + 12 Mau + Co chu so + In dam + Ngon ngu ----
+S('LY_LBL',      'Layout', 'Bố cục', 'Tata letak')
+S('LY0',         'L5 Sport Dial', 'L5 Đồng hồ vạch chia', 'L5 Dial Sport')
+S('LY1',         'L4 Top Strip', 'L4 Thanh ngang trên', 'L4 Bar Atas')
+S('LY2',         'L1 Classic Split', 'L1 Cột đôi chuẩn', 'L1 Klasik')
+S('LY_S0',       'L5', 'L5', 'L5')
+S('LY_S1',       'L4', 'L4', 'L4')
+S('LY_S2',       'L1', 'L1', 'L1')
 
-# ---- Hướng dẫn: danh sách mục, bấm vào mới hiện nội dung (xếp theo mức cần dùng) ----
-S('GT0', 'Quick start', 'Bắt đầu nhanh', 'Mulai cepat')
-S('GT1', 'Which level should I choose?', 'Nên chọn mức nào?', 'Level mana yang dipilih?')
-S('GT2', 'Patch on or off?', 'Bật hay tắt patch?', 'Patch aktif atau mati?')
-S('GT3', 'After applying and after a restart', 'Sau khi áp dụng và khi khởi động lại', 'Setelah menerapkan dan restart')
-S('GT4', 'Problems and fixes', 'Gặp sự cố', 'Masalah dan solusi')
-S('GT5', 'Why is the gain limited?', 'Vì sao chỉ tăng chừng đó?', 'Kenapa kenaikannya terbatas?')
+S('THEME',       'Color', 'Màu sắc', 'Warna')
+S('DISP_LANG',   'Language', 'Ngôn ngữ', 'Bahasa')
+S('FONT',        'Font size', 'Cỡ chữ', 'Ukuran font')
+S('FONT_BOLD',   'Bold text', 'In đậm chữ', 'Teks tebal')
+S('SET_KEYS_H',  'Up/Down | Left/Right', 'Lên/Xuống | Trái/Phải', 'Atas/Bawah | Kiri/Kanan')
 
-S('GQ0', '1. Open Select clock and pick a level. The default (785 MHz) is the most stable and is the right choice for almost everyone.',
-         '1. Mở Chọn xung nhịp và chọn một mức. Mức mặc định (785 MHz) ổn định nhất và là lựa chọn đúng cho hầu hết mọi người.',
-         '1. Buka Pilih kecepatan CPU dan pilih level. Default (785 MHz) paling stabil dan cocok untuk hampir semua orang.')
-S('GQ1', '2. Press OK, then Apply now. Wait about 1 minute without pressing any key. A progress bar shows how far it is.',
-         '2. Bấm OK, rồi chọn Áp dụng ngay. Đợi khoảng 1 phút, không bấm phím nào. Thanh tiến trình cho biết đã chạy được bao nhiêu.',
-         '2. Tekan OK, lalu pilih Terapkan sekarang. Tunggu sekitar 1 menit tanpa menekan tombol. Bilah kemajuan menunjukkan prosesnya.')
-S('GQ2', '3. When you see Done, you can exit the app. The clock stays active until the phone restarts.',
-         '3. Khi thấy Xong, bạn có thể thoát app. Xung vẫn được giữ cho đến khi máy khởi động lại.',
-         '3. Setelah muncul Selesai, Anda boleh keluar dari aplikasi. Kecepatan tetap aktif sampai ponsel restart.')
-S('GQ3', 'You do not need to enable or install any RomPatcher+ patch before using the app. The patch is optional (see Patch on or off).',
-         'Bạn KHÔNG cần bật hay cài patch nào trong RomPatcher+ trước khi dùng app. Patch chỉ là tuỳ chọn (xem mục Bật hay tắt patch).',
-         'Anda TIDAK perlu mengaktifkan atau memasang patch RomPatcher+ sebelum memakai aplikasi. Patch bersifat opsional (lihat Patch aktif atau mati).')
+# 12 bang mau C1..C12 (Mac dinh index 10 = C11 Dem xanh ky thuat)
+S('TH0',         'Light Sky', 'Xanh trời sáng nhẹ', 'Langit Terang')
+S('TH1',         'Pure Porcelain', 'Trắng sứ tinh khôi', 'Porselen Putih')
+S('TH2',         'Ice Cyan', 'Xanh băng mát', 'Biru Es')
+S('TH3',         'Fresh Mint', 'Ngọc bích sáng', 'Hijau Mint')
+S('TH4',         'Soft Lavender', 'Oải hương nhẹ', 'Lavender Lembut')
+S('TH5',         'Warm Ivory', 'Kem hổ phách', 'Gading Hangat')
+S('TH6',         'Soft Rose', 'Hồng phấn sáng', 'Mawar Lembut')
+S('TH7',         'Minimal Silver', 'Xám bạc tối giản', 'Perak Minimalis')
+S('TH8',         'Deep Ocean Bar', 'Thanh lam đại dương', 'Bar Biru Laut')
+S('TH9',         'Carbon Dial', 'Đồng hồ Carbon', 'Dial Karbon')
+S('TH10',        'Midnight Tech', 'Đêm xanh kỹ thuật', 'Malam Biru')
+S('TH11',        'Graphite Neon', 'Than chì Neon', 'Grafit Neon')
 
-S('GL0', '785 MHz is the best choice. It is the highest level that passed every stability test, so it is the safest and it is the default.',
-         '785 MHz là lựa chọn tốt nhất. Đây là mức cao nhất vượt qua mọi bài kiểm tra ổn định, nên an toàn nhất và là mức mặc định.',
-         '785 MHz pilihan terbaik. Ini level tertinggi yang lulus semua uji stabilitas, jadi paling aman dan menjadi default.')
-S('GL1', '789 MHz is also stable. 794 MHz is acceptable but screen noise may appear after a while.',
-         '789 MHz cũng ổn định. 794 MHz tạm chấp nhận, nhưng sau một lúc có thể nhiễu hình.',
-         '789 MHz juga stabil. 794 MHz cukup, tetapi layar bisa berbintik setelah beberapa saat.')
-S('GL2', '798 and 802 MHz can cause lag, screen flicker and noise, or an automatic restart. Not recommended.',
-         '798 và 802 MHz có thể gây giật lag, nháy và nhiễu màn hình, hoặc tự khởi động lại. Không khuyên dùng.',
-         '798 dan 802 MHz bisa menyebabkan lag, layar berkedip dan berbintik, atau restart otomatis. Tidak disarankan.')
-S('GL3', 'From 785 to 802 MHz the clock rises only about 2%. Game FPS is practically the same, so higher levels give you nothing but extra risk.',
-         'Từ 785 lên 802 MHz xung chỉ tăng khoảng 2%. FPS trong game gần như không đổi, nên mức cao hơn không được lợi gì mà chỉ thêm rủi ro.',
-         'Dari 785 ke 802 MHz kecepatan hanya naik sekitar 2%. FPS game nyaris sama, jadi level lebih tinggi hanya menambah risiko.')
+# ---- Do tu dong lan dau & Do lai muc on dinh ----
+S('CAL_TITLE',   'First-Time Calibration', 'Đo tự động lần đầu', 'Kalibrasi Awal')
+S('CAL_RE_TITLE','Re-measure Stable Clock', 'Đo lại mức ổn định', 'Ukur Ulang Stabil')
+S('CAL_AUTO_SUB','Automatic', 'Tự động', 'Otomatis')
+S('CAL_READY',   'Ready to measure', 'Sẵn sàng dò lại', 'Siap mengukur')
+S('CAL_FIRST_N', 'One-time setup', 'Đo bắt buộc lần đầu', 'Ukur wajib awal')
 
-S('GP0', 'The app copies the patch Always_Max_CPU_Speed to C:\\patches (or E:\\patches) for you. Turning it on is optional and can be done before or after applying, at any time.',
-         'App tự chép patch Always_Max_CPU_Speed vào C:\\patches (hoặc E:\\patches). Bật patch là tuỳ chọn, có thể bật trước hoặc sau khi áp dụng, lúc nào cũng được.',
-         'Aplikasi menyalin patch Always_Max_CPU_Speed ke C:\\patches (atau E:\\patches). Mengaktifkannya opsional dan bisa kapan saja, sebelum atau sesudah menerapkan.')
-S('GP1', 'Patch OFF: everything works normally. The chosen clock is reached when the phone works hard, such as games and heavy scenes. When idle or lightly used, the phone slows down by itself: cooler and better battery life.',
-         'Patch TẮT: mọi thứ vẫn hoạt động bình thường. Máy chỉ lên xung đã chọn khi làm việc nặng, như chơi game hay cảnh nặng. Lúc rảnh hoặc dùng nhẹ máy tự hạ xung: đỡ nóng và tiết kiệm pin hơn.',
-         'Patch MATI: semuanya tetap berjalan normal. Kecepatan yang dipilih tercapai saat ponsel bekerja berat, seperti game dan adegan berat. Saat idle atau ringan, ponsel melambat sendiri: lebih dingin dan hemat baterai.')
-S('GP2', 'Patch ON: the phone stays at the chosen clock all the time, even when idle. More consistent in games, but the battery drains faster and the phone gets warmer.',
-         'Patch BẬT: máy luôn ở đúng xung đã chọn mọi lúc, kể cả lúc rảnh. Chơi game ổn định hơn nhưng pin hao nhanh hơn và máy nóng hơn.',
-         'Patch AKTIF: ponsel selalu di kecepatan yang dipilih, termasuk saat idle. Game lebih konsisten, tetapi baterai lebih boros dan ponsel lebih panas.')
-S('GP3', 'Tip: leave it off for daily use and turn it on only for long gaming sessions.',
-         'Gợi ý: dùng hằng ngày thì để tắt, chỉ bật khi chơi game lâu.',
-         'Saran: matikan untuk pemakaian harian, aktifkan hanya untuk sesi game yang lama.')
-S('GP4', 'If the patch will not turn on in RomPatcher+, restart the phone, enable the patch, then open this app and apply the clock again.',
-         'Nếu không bật được patch trong RomPatcher+, hãy khởi động lại máy, bật patch, rồi mở app này và áp dụng xung lại.',
-         'Jika patch tidak bisa diaktifkan di RomPatcher+, restart ponsel, aktifkan patch, lalu buka aplikasi ini dan terapkan kecepatan lagi.')
+S('CAL_P1',      'Phone may restart at high chip limit — this is normal',
+                 'Máy có thể tự khởi động lại khi chạm ngưỡng cao',
+                 'Ponsel mungkin restart di batas tinggi — ini normal')
+S('CAL_P2',      'Steps up gradually to find this phone\'s stable clock',
+                 'Tự dò tăng dần để tìm mức ổn định riêng của máy',
+                 'Naik bertahap mencari batas stabil khusus ponsel ini')
+S('CAL_P3',      'If it restarts, reopen the app to auto-save the result',
+                 'Nếu khởi động lại, mở lại app sẽ tự lưu kết quả',
+                 'Jika restart, buka lagi aplikasi untuk simpan otomatis')
+S('CAL_P4',      'Restarting the phone always restores factory clock',
+                 'Tắt nguồn bật lại máy luôn tự về xung gốc ban đầu',
+                 'Memulai ulang ponsel selalu kembali ke kecepatan asli')
 
-S('GA0', 'After Done you can exit the app. The clock keeps running in the background.',
-         'Sau khi thấy Xong, bạn có thể thoát app. Xung vẫn chạy ngầm.',
-         'Setelah Selesai, Anda boleh keluar dari aplikasi. Kecepatan tetap berjalan di latar belakang.')
-S('GA1', 'The clock and the patch are lost when the phone restarts or the battery is removed. Everything goes back to normal. Open the app and apply again.',
-         'Xung và patch đều mất hiệu lực khi máy khởi động lại hoặc tháo pin, mọi thứ trở về bình thường. Chỉ cần mở app và áp dụng lại.',
-         'Kecepatan dan patch hilang saat ponsel restart atau baterai dilepas, semuanya kembali normal. Cukup buka aplikasi dan terapkan lagi.')
-S('GA2', 'The app can apply a clock only once each time it is opened. To choose another level, exit and reopen the app.',
-         'Mỗi lần mở app chỉ áp dụng được một lần. Muốn chọn mức khác, hãy thoát và mở lại app.',
-         'Aplikasi hanya bisa menerapkan satu kali setiap dibuka. Untuk level lain, keluar lalu buka lagi.')
+S('CAL_BTN_LOCK','Scroll to unlock', 'Cuộn xuống mở khóa', 'Gulir untuk buka')
+S('CAL_BTN_GO',  'Start auto-calibration', 'Bắt đầu đo tự động', 'Mulai ukur otomatis')
+S('CAL_TOAST_LK','Scroll down to read all first', 'Hãy cuộn đọc hết xuống cuối', 'Gulir sampai bawah dulu')
 
-S('GB0', 'Lag, flicker or screen noise: exit the app, reopen it and apply 785 MHz, or restart the phone.',
-         'Giật lag, nháy hoặc nhiễu màn hình: thoát app, mở lại và áp dụng 785 MHz, hoặc khởi động lại máy.',
-         'Lag, layar berkedip atau berbintik: keluar dari aplikasi, buka lagi dan terapkan 785 MHz, atau restart ponsel.')
-S('GB1', 'Not applied: the app needs the RomPatcher+ driver and a supported phone (tested: Nokia E72). Restart the phone and try again.',
-         'Không áp dụng được: app cần driver của RomPatcher+ và máy được hỗ trợ (đã thử: Nokia E72). Hãy khởi động lại máy và thử lại.',
-         'Tidak bisa diterapkan: aplikasi butuh driver RomPatcher+ dan ponsel yang didukung (diuji: Nokia E72). Restart ponsel dan coba lagi.')
-S('GB2', 'Phone frozen: remove the battery and start it again. It returns to normal.',
-         'Máy bị đơ: hãy tháo pin rồi bật lại, máy sẽ trở về bình thường.',
-         'Ponsel hang: lepas baterai lalu nyalakan lagi, ponsel kembali normal.')
+S('CAL_RUN_H',   'Auto-calibrating', 'Đang đo tự động', 'Mengukur otomatis')
+S('CAL_STEP_FMT','Step', 'Bước', 'Langkah')
+S('CAL_PROG_FMT','Progress', 'Tiến độ', 'Progres')
+S('CAL_MEAS_STK','Measuring stock', 'Đang đo xung gốc', 'Ukur asli')
+S('CAL_TRY_FMT', 'Testing', 'Đang thử', 'Menguji')
+S('CAL_PASS',    'Passed', 'Đạt', 'Lulus')
+S('CAL_BEST_FMT','Passed', 'Đạt', 'Lulus')
+S('CAL_WAIT_N',  'Please wait, do not press keys', 'Vui lòng chờ, không bấm phím', 'Harap tunggu, jangan tekan tombol')
 
-S('GW0', '785 MHz is already 31% above the stock 597 MHz. The CPU voltage cannot be raised, so above this the chip starts to fail.',
-         '785 MHz đã cao hơn xung gốc 597 MHz tới 31%. Điện áp CPU không tăng được nên vượt mức này chip bắt đầu lỗi.',
-         '785 MHz sudah 31% di atas kecepatan asli 597 MHz. Tegangan CPU tidak bisa dinaikkan, jadi lewat batas ini chip mulai error.')
-S('GW1', 'Games are also limited by memory speed, which gains only about 13%, so game FPS rises less than the clock.',
-         'Game còn bị giới hạn bởi tốc độ RAM, chỉ nhanh hơn khoảng 13%, nên FPS tăng ít hơn mức tăng xung.',
-         'Game juga dibatasi kecepatan RAM yang hanya naik sekitar 13%, sehingga FPS naik lebih kecil dari kecepatan CPU.')
+# ---- Man hinh Chon muc xung (ghi K=XX, cham tron dong deu, khong RAM) ----
+S('CLK_CUSTOM',     'Custom K', 'Nhập K tuỳ chọn', 'Input K kustom')
+S('CLK_CUSTOM_SUB', 'Up to 832 MHz', 'Tối đa 832 MHz', 'Hingga 832 MHz')
+S('CLK_RESET_FMT',  'Reset to stock', 'Về xung gốc', 'Ke kecepatan asli')
+S('CLK_RESET_SUB',  'Factory clock', 'Mặc định của máy', 'Standar pabrik')
 
-# ---- Giới thiệu ----
-S('AB_VER', 'Version 1.1', 'Phiên bản 1.1', 'Versi 1.1')
-S('AB_P1', 'Overclock tool for Symbian S60 3rd Edition FP2. On the Nokia E72 it raises the CPU from the stock 597 MHz up to about 785 MHz (+31%), at the level you choose.',
-           'Công cụ ép xung cho Symbian S60 3rd Edition FP2. Trên Nokia E72, app nâng CPU từ 597 MHz gốc lên khoảng 785 MHz (+31%), theo mức xung bạn chọn.',
-           'Alat overclock untuk Symbian S60 3rd Edition FP2. Pada Nokia E72, aplikasi menaikkan CPU dari 597 MHz asli menjadi sekitar 785 MHz (+31%), sesuai level yang Anda pilih.')
-S('AB_P2', 'Based on the idea of SymbianOverclock (github.com/1234bpv/SymbianOverclock), which only supports the Nokia N95. The S60v3 FP2 version in this app was built and tested independently by the author.',
-           'Dựa trên ý tưởng của SymbianOverclock (github.com/1234bpv/SymbianOverclock), vốn chỉ dành cho Nokia N95. Phiên bản S60v3 FP2 trong app này do tác giả tự làm và tự thử nghiệm.',
-           'Berdasarkan ide SymbianOverclock (github.com/1234bpv/SymbianOverclock) yang hanya mendukung Nokia N95. Versi S60v3 FP2 di aplikasi ini dibuat dan diuji sendiri oleh pembuatnya.')
-S('AB_P3', 'Author: Ngoc Sang, from Vietnam.', 'Tác giả: Ngọc Sang, đến từ Việt Nam.', 'Pembuat: Ngoc Sang, dari Vietnam.')
-S('AB_P4', 'Use at your own risk. Overclocking can make the phone hot, unstable or restart. Everything resets when the phone restarts.',
-           'Tự chịu rủi ro khi sử dụng. Ép xung có thể làm máy nóng, mất ổn định hoặc khởi động lại. Mọi thứ sẽ trở về ban đầu khi máy khởi động lại.',
-           'Gunakan dengan risiko sendiri. Overclock bisa membuat ponsel panas, tidak stabil atau restart. Semuanya kembali normal setelah ponsel restart.')
+S('TG_REC',     'Optimal', 'Ổn định nhất', 'Optimal')
+S('TG_CEIL_OK', 'Stable threshold', 'Ngưỡng ổn định', 'Batas stabil')
+S('TG_COOL',    'Cool & Safe', 'Mát & bền', 'Dingin')
+S('TG_SAFE',    'Stable', 'Ổn định', 'Stabil')
+S('TG_TURBO',   'High Restart Risk', 'Dễ khởi động lại', 'Mudah restart')
+S('TG_FORCE',   'Above Stable', 'Vượt mức ổn định', 'Di atas batas')
+S('TG_SAVED',   'Saved K', 'K đã lưu', 'K tersimpan')
 
+S('DET_CUSTOM_D','Enter any K from 1 to 52, up to 832 MHz',
+                 'Nhập mức K bất kỳ từ 1 đến 52, tối đa 832 MHz',
+                 'Masukkan K dari 1 sampai 52, maks 832 MHz')
+S('DET_RESET_D', 'Restores factory clock immediately',
+                 'Khôi phục ngay về xung mặc định của máy',
+                 'Kembalikan kecepatan asli seketika')
+S('DET_REC_D',   'Best stable level for this phone',
+                 'Mức ổn định nhất của máy này',
+                 'Level paling stabil ponsel ini')
+S('DET_CEIL_OK', 'Highest stable threshold for this phone',
+                 'Ngưỡng tối đa vẫn ổn định của máy này',
+                 'Batas tertinggi yang tetap stabil')
+S('DET_LOW_D',   'Cooler and saves battery',
+                 'Mát máy và tiết kiệm pin',
+                 'Lebih dingin & hemat baterai')
+S('DET_WARN_REB','WARNING: Above stable limit — may freeze or restart!',
+                 'CẢNH BÁO: Vượt mức ổn định — dễ đơ hoặc khởi động lại!',
+                 'PERINGATAN: Di atas batas — mudah hang atau restart!')
 
-# ---- nha phat trien (tu tools/dev_strings.py) ----
+# ---- Man hinh Nhap K tuy chon (khong RAM, khong cham tron) ----
+S('CK_TITLE',   'Custom K  1 – 52', 'Nhập K tuỳ chọn  1 – 52', 'Input K Kustom  1 – 52')
+S('CK_CPU',     'CPU Clock', 'Tốc độ xung', 'Kecepatan CPU')
+S('CK_STOCK',   'Stock Clock', 'Xung gốc của máy', 'Kecepatan asli')
+S('CK_STATUS',  'Stability', 'Độ ổn định', 'Stabilitas')
+S('CK_ST_OK',   'Within stable range', 'Trong ngưỡng ổn định', 'Dalam batas stabil')
+S('CK_ST_WARN', 'Easy to restart', 'Dễ khởi động lại', 'Mudah restart')
+S('CK_NONE',    'None', 'Chưa có', 'Belum ada')
+S('CK_H1',      'Left/Right: -1/+1 | Up/Down: -5/+5',
+                'Trái/Phải: -1/+1 | Lên/Xuống: -5/+5',
+                'Kiri/Kanan: -1/+1 | Atas/Bawah: -5/+5')
+S('CK_H2',      '0-9: Type K | Del: Clear | OK: Apply',
+                '0-9: Nhập số | Xoá: Nhập lại | OK: Áp dụng',
+                '0-9: Ketik | Hapus: Ulang | OK: Terapkan')
+
+# ---- Popup hanh dong & Toast ----
+S('A_APPLY',    'Apply now', 'Áp dụng ngay', 'Terapkan sekarang')
+S('A_DEFAULT',  'Set as default', 'Đặt làm mặc định', 'Jadikan default')
+S('A_DETAIL',   'Details', 'Chi tiết', 'Detail')
+S('A_DEL_K',    'Delete saved K', 'Xoá mức K này', 'Hapus K ini')
+S('A_CANCEL',   'Cancel', 'Huỷ', 'Batal')
+S('A_RISK',     'WARNING: Above stable limit — phone may freeze or restart when applied!',
+                'CẢNH BÁO: Vượt mức ổn định — máy dễ bị đơ hoặc khởi động lại khi áp dụng!',
+                'PERINGATAN: Di atas batas stabil — ponsel mudah hang atau restart!')
+S('A_DEFSET',   'Default saved', 'Đã lưu mặc định', 'Default disimpan')
+S('A_K_DELETED','Deleted saved K', 'Đã xoá mức K', 'K dihapus')
+S('A_DVFS_ON',  'Hold Max: ON', 'Giữ tối đa: Bật', 'Tahan Maks: ON')
+S('A_DVFS_OFF', 'Hold Max: OFF', 'Giữ tối đa: Tắt', 'Tahan Maks: OFF')
+S('A_TH_SET',   'Display saved', 'Đã lưu giao diện', 'Tampilan disimpan')
+
+# ---- Man hinh Dang ap dung / Reset ----
+S('AP_TITLE',   'Applying', 'Đang áp dụng', 'Menerapkan')
+S('AP_RESET_T', 'Restoring Stock', 'Đang khôi phục gốc', 'Memulihkan')
+S('AP_MSG',     'Please wait a moment...', 'Vui lòng chờ giây lát...', 'Harap tunggu sebentar...')
+
+# ---- Man hinh Ket qua (Yeu cau #3 & #7 chuan tung chu, khong cham tron, khong ngoac don) ----
+S('R_EXIT_TOP',   'DONE! Exit the app now — your clock stays active in background.',
+                  'ĐÃ XONG! Hãy thoát app ngay — mức xung vẫn giữ nguyên chạy ngầm.',
+                  'SELESAI! Keluar aplikasi sekarang — kecepatan tetap aktif di latar.')
+S('R_MEASURED',   'Measured speed', 'Tốc độ thực đo', 'Kecepatan terukur')
+S('R_LBL_STOCK',  'Factory stock',  'Xung gốc của máy', 'Kecepatan asli')
+S('R_LBL_HOLD',   'Hold Max mode',  'Giữ xung tối đa', 'Mode Tahan Maks')
+S('R_VAL_ON',     'ON',             'Bật',             'ON')
+S('R_VAL_AUTO',   'OFF',            'Tắt',             'OFF')
+S('R_LBL_OPT',    'Recommended stable', 'Mức ổn định nên dùng', 'Stabil disarankan')
+S('R_LBL_PEAK',   'Max still stable',   'Mức tối đa vẫn ổn định', 'Maks tetap stabil')
+S('R_DVFS_ON_N',  'ON: Clock always stays at your selected level.',
+                  'Bật: Xung luôn luôn giữ ở mức đã chọn.',
+                  'ON: Selalu tahan di level terpilih.')
+S('R_DVFS_OFF_N', 'OFF: Light tasks lower clock, heavy tasks reach peak.',
+                  'Tắt: Tác vụ nhẹ tự hạ, nặng tự đạt đỉnh.',
+                  'OFF: Tugas ringan turun, berat mencapai puncak.')
+
+S('R_DROP_TOP',   'Adjusted to highest stable speed! Exit the app now — clock stays active.',
+                  'Đã giữ ở mức cao nhất không bị đơ lag! Hãy thoát app ngay — xung vẫn giữ ngầm.',
+                  'Ditahan di kecepatan tertinggi tanpa lag! Keluar sekarang — tetap aktif.')
+
+S('R_RESET_TOP',  'Restored to factory stock clock!',
+                  'Đã khôi phục hoàn toàn về xung gốc của máy!',
+                  'Berhasil kembali ke kecepatan asli pabrik!')
+S('R_RESET_MSG',  'Processor speed is back to default boot state without restarting.',
+                  'Tốc độ xử lý đã trở về đúng mặc định như lúc vừa khởi động máy.',
+                  'Kecepatan prosesor kembali ke standar awal tanpa restart.')
+
+S('R_APP_OK_L1',  'Applied successfully! You can exit the app now',
+                  'Đã áp dụng xong! Có thể thoát app ngay',
+                  'Berhasil diterapkan! Anda bisa keluar sekarang')
+S('R_CAL_OK_L1',  'Done and applied! You can exit the app now',
+                  'Đã đo và áp dụng xong! Có thể thoát app ngay',
+                  'Selesai diterapkan! Anda bisa keluar sekarang')
+S('R_CAL_OK_L2',  'Applied clock stays active after exiting the app',
+                  'Mức xung đã áp dụng vẫn được giữ khi thoát app',
+                  'Kecepatan tetap aktif setelah keluar aplikasi')
+S('R_CAL_MSG',    'Saved for future launches. Uninstalling the app clears saved data.',
+                  'Đã lưu cho các lần sau. Xoá ứng dụng sẽ tự xoá dữ liệu đo.',
+                  'Tersimpan otomatis. Menghapus aplikasi akan mereset data.')
+
+S('R_UNST_T',     'Unstable — Reverted to Stock', 'Không ổn định — Đã về xung gốc', 'Tidak stabil — Kembali ke Asli')
+S('R_UNST',       'This chip could not lock at that level; restored factory clock safely.',
+                  'Chip không chịu được mức này nên đã tự trả về xung gốc an toàn.',
+                  'Chip tidak stabil di level tersebut; dikembalikan ke kecepatan asli.')
+S('R_FAIL_T',     'Driver Not Ready', 'Thiếu driver hệ thống', 'Driver Belum Siap')
+S('R_FAIL',       'Requires Nokia E72 RM-530 with RomPatcher+ and patcherShadow.ldd installed.',
+                  'Cần máy Nokia E72 RM-530 đã cài sẵn RomPatcher+ và driver patcherShadow.ldd.',
+                  'Membutuhkan Nokia E72 RM-530 dengan RomPatcher+ dan patcherShadow.ldd.')
+
+# ---- Chi tiet muc xung (EScrLevel) ----
+S('PRE_H',   'Hold Max Clock', 'Giữ xung tối đa liên tục', 'Tahan Kecepatan Maks')
+S('PRE_P',   'ON: Clock always stays at your selected level. OFF: Lowers on light tasks, reaches peak on heavy tasks.',
+             'Bật: Xung luôn luôn giữ ở mức đã chọn. Tắt: Tác vụ nhẹ tự hạ, nặng tự đạt đỉnh.',
+             'ON: Selalu tahan di level terpilih. OFF: Tugas ringan turun, tugas berat mencapai puncak.')
+
+# ---- Huong dan su dung ----
+S('GT0', 'Quick usage & Background mode', 'Cách dùng nhanh & Chạy ngầm', 'Cara pakai cepat & Latar')
+S('GT1', 'High levels & Restart risk', 'Mức xung cao & Cảnh báo khởi động lại', 'Level tinggi & Risiko restart')
+S('GT2', 'Hold Max Clock mode', 'Chế độ giữ xung tối đa', 'Mode Tahan Kecepatan Maks')
+S('GT3', 'Reset to stock & Reinstall', 'Khôi phục xung gốc & Xoá app', 'Reset ke asli & Hapus aplikasi')
+
+S('GQ_TOP', 'Apply your chosen clock, then EXIT THE APP — overclock stays active in background!',
+            'Áp dụng mức xung xong, hãy THOÁT APP — mức xung vẫn giữ nguyên chạy ngầm!',
+            'Setelah menerapkan kecepatan, KELUAR APLIKASI — overclock tetap berjalan di latar!')
+S('GQ0', 'First launch measures your phone\'s stock speed and optimal stable K once. Future launches open straight to the menu.',
+         'Lần đầu mở app sẽ đo một lần để lưu xung gốc và mức ổn định riêng của máy. Từ lần sau mở lên dùng ngay.',
+         'Buka pertama mengukur kecepatan asli dan K stabil ponsel 1 kali. Selanjutnya langsung masuk menu.')
+
+S('GL_TOP', 'WARNING: Pushing above your phone\'s stable K can freeze or restart the phone!',
+            'CẢNH BÁO: Ép cao hơn mức ổn định của máy rất dễ gây đơ hoặc tự khởi động lại!',
+            'PERINGATAN: Memaksa di atas level stabil ponsel mudah menyebabkan hang atau restart!')
+S('GL0', 'All clock changes are temporary. If a high custom level restarts the phone, it boots back safely to factory speed.',
+         'Mọi thay đổi chỉ có hiệu lực tạm thời. Nếu thử mức quá cao làm máy khởi động lại, máy sẽ tự về lại xung gốc an toàn.',
+         'Semua perubahan bersifat sementara. Jika restart karena level terlalu tinggi, ponsel kembali aman ke kecepatan pabrik.')
+
+S('GP_TOP', 'ON: Clock always stays at your selected level. OFF: Light tasks lower clock, heavy tasks reach peak.',
+            'Bật: Xung luôn luôn giữ ở mức đã chọn. Tắt: Tác vụ nhẹ tự hạ, nặng tự đạt đỉnh.',
+            'ON: Selalu tahan di level terpilih. OFF: Tugas ringan turun, berat mencapai puncak.')
+S('GP0', 'Requires RomPatcher+ installed on the phone so its kernel driver patcherShadow.ldd is available.',
+         'Chỉ cần trên máy có cài sẵn RomPatcher+ để hệ thống có sẵn driver nhân patcherShadow.ldd.',
+         'Hanya memerlukan RomPatcher+ terpasang agar driver patcherShadow.ldd tersedia.')
+
+S('GA_TOP', 'Use Reset to stock anytime to return 100% to factory speed without restarting.',
+            'Bấm Khôi phục gốc bất cứ lúc nào để về lại mặc định của máy mà không cần tắt nguồn.',
+            'Gunakan Reset ke asli kapan saja untuk kembali ke kecepatan pabrik tanpa restart.')
+S('GA0', 'Calibration data is stored inside private app storage — uninstalling the app deletes it automatically.',
+         'Dữ liệu đo lưu trong vùng riêng của ứng dụng — nếu xoá app cài lại, máy sẽ tự đo lại từ đầu.',
+         'Data kalibrasi disimpan di ruang privat aplikasi — otomatis terhapus jika aplikasi di-uninstall.')
+
+# ---- Gioi thieu (EScrAbout) ----
+S('AB_VER', 'OverDrive 2.6  |  Build v68', 'OverDrive 2.6  |  Bản v68', 'OverDrive 2.6  |  Build v68')
+S('AB_TOP', 'Processor overclocking utility for Nokia E72 RM-530, up to 832 MHz.',
+            'Công cụ ép xung vi xử lý cho Nokia E72 RM-530, tối đa 832 MHz.',
+            'Utilitas Overclock prosesor untuk Nokia E72 RM-530, hingga 832 MHz.')
+S('AB_P1',  'Author: Ngoc Sang — Vietnam.',
+            'Tác giả: Ngọc Sang — Việt Nam.',
+            'Pembuat: Ngoc Sang — Vietnam.')
+S('AB_P2',  'Higher clocks increase heat and battery drain; reset to stock when not needed.',
+            'Ép xung cao làm máy ấm và hao pin hơn; hãy khôi phục xung gốc khi không cần dùng.',
+            'Kecepatan tinggi meningkatkan suhu & baterai; reset ke asli bila selesai.')
+
+# Verify zero '(', ')', 'RAM', and zero middot bullet '•' in all user-facing strings!
+for sid, en, vi, idn in T:
+    for lang_s in (en, vi, idn):
+        assert '(' not in lang_s and ')' not in lang_s, f"Parenthesis found in {sid}: {lang_s}"
+        assert 'RAM' not in lang_s.upper(), f"RAM found in {sid}: {lang_s}"
+        assert '\u2022' not in lang_s, f"Middot bullet found in {sid}: {lang_s}"
+
+# ---- Nha phat trien ----
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dev_strings as _d
 for _k, (_en, _vi, _id) in sorted(_d.DEV.items()):
@@ -218,7 +310,6 @@ for _k, (_en, _vi, _id) in sorted(_d.DEV.items()):
 for _k, (_en, _vi, _id) in sorted(_d.EXP.items()):
     S('X%d' % _k, _en, _vi, _id)
 
-# order-preserving, unique check
 ids = [t[0] for t in T]
 assert len(ids) == len(set(ids)), 'duplicate id'
 
@@ -232,7 +323,7 @@ for (i, en, vi, idn) in T:
         off.append(len(pool)); ln.append(len(units)); pool.extend(units)
 
 out = []
-out.append('// SINH TU DONG boi tools/gen_strings.py - KHONG sua tay (sua bang chuoi trong gen_strings.py roi chay lai).')
+out.append('// SINH TU DONG boi tools/gen_strings.py - KHONG sua tay.')
 out.append('#ifndef E72OCSTRDATA_H\n#define E72OCSTRDATA_H\n#include "E72OcStrIds.h"\n')
 def arr(name, vals, typ):
     lines = []
@@ -254,7 +345,6 @@ ids_out = ['// SINH TU DONG boi tools/gen_strings.py - KHONG sua tay.', '#ifndef
 for k, i in enumerate(ids):
     ids_out.append('    S_%s = %d,' % (i, k))
 ids_out.append('    S_COUNT = %d\n    };' % len(ids))
-ids_out.append('// Tra chuoi theo ngon ngu da chon (dinh nghia trong E72OcMainView.cpp)')
 ids_out.append('TPtrC OdTr(TInt aId);')
 ids_out.append('TInt OdLang();')
 ids_out.append('#endif')
