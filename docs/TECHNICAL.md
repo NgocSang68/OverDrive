@@ -101,7 +101,7 @@ inc/E72OcEngine.h             API công khai của engine
 data/E72Oc.rss                resource, caption OverDrive, softkey Select/Back
 ```
 
-### 4.1 Giao diện v44
+### 4.1 Giao diện v44 *(xem thêm kiến trúc giao diện đa bố cục v47–v68 tại mục 6.6)*
 
 - Vẽ hoàn toàn bằng code (`CWindowGc`), tự xuống dòng, bố cục tính theo kích thước thật nên chạy cả hai
   hướng màn hình. Chuỗi lưu dạng mảng `TUint16` do Python sinh nên không phụ thuộc mã hóa file nguồn.
@@ -134,7 +134,7 @@ API công khai: `SetRequestedK, GetSummary, MaxFixedK, SetSampleSecs, RunStabili
 SetBusTest, BusTestLocked, RunAndLogL, LogRaw, SetForceHighK, SampleStatus, SampleAbort,
 GetApplyResult, RunLocked, SetRunLock`.
 
-### 4.3 File trạng thái trên máy (thư mục `C:\data\`)
+### 4.3 File trạng thái trên máy *(bản v44 dùng `C:\data\`; từ v48+ chuyển vào thư mục riêng `C:\private\e0a1d4c5\`, xem mục 6.6)*
 
 | File | Nội dung |
 |---|---|
@@ -204,3 +204,17 @@ Dịch ngược `patcherShadow.ldd` (`0x8358..0x8404`) chứng minh hàm đóng 
 - Với `K = 47..52`: tự chuyển miền chia phụ B trong `0xC6033004` từ `/8` sang `/12` (`0x2491 -> 0x2691`, giữ miền B ở `~67 MHz < 100 MHz`) và đặt `PLL0` sang **`N=5`, `M=125..130`** (`F_pfd = 6,40 MHz`, đạt **`800, 806, 813, 819, 826, 832 MHz`**).
 - Bản vá `SetPll` tại `0x800ADEE8` mở rộng lên **8 từ (`32 byte` chẵn khối 16 byte)**: `cmp r7, #stockM; moveq r0, #targetN; ldr r6, [pc, #2924]; moveq r7, #targetM; add r1, r0, r7, lsl #5; ...` hỗ trợ đồng thời cả `N=stockN` lẫn `N=5`.
 - Hàm `TryLockLevelNoLag` thử khóa tối đa **4 lần** (kèm chờ hồi pha VCO `640 ms`) và giữ nguyên mức ép xung miễn là tốc độ CPU thực `>= 88%` kỳ vọng (không bị sập lag); chỉ khi thực sự bị lag mới hạ lùi từng nấc 1 (`K-1`, `K-2`...).
+
+### 6.6 Nâng cấp từ v47 đến v68 (Lưu trữ Private, Tự đo `tối đa − 1` & Giao diện đa bố cục Live Preview)
+- **Lưu trữ sạch hoàn toàn trong thư mục riêng (`C:\private\e0a1d4c5\`):** Từ v48 trở đi, toàn bộ cấu hình ứng dụng chuyển từ `C:\data\e72oc_*.txt` sang thư mục riêng (có tự động dọn file legacy cũ ở lần khởi chạy đầu tiên), đảm bảo gỡ app sẽ sạch 100%:
+  - `ui.cfg` (schema `68`, 8 trường): `<gLang 0..2> <gDefK> <gFontLvl 0..8 -> cỡ 10..18> <gKeepDvfsMax 0..1> <gTheme 0..11 -> C1..C12> <gLayout 0..2 -> L5/L4/L1> <gFontBold 0..1> 68`.
+  - `calib.cfg`: `<đã_đo 0..1> <K_tối_đa_đạt> <trần_lỗi_K> <đang_thử_K> <K_khuyên_dùng>`.
+  - `stock.cfg`: `<N_gốc> <M_gốc> <div3004_gốc>` đọc ở bước đầu trước khi ghi thanh ghi.
+  - `customk.cfg`: danh sách mức `K` (`1..52`) người dùng tự nhập thêm.
+- **Thuật toán chốt mức an toàn riêng theo từng lô chip (`ComputeRecommendedK`):** Do sai số silicon và điện áp `VCore` hiệu chuẩn theo từng chiếc E72 (máy chạy ổn định tới `K=44`, máy khác chỉ tới `K=33`), bài tự đo bước qua từng nấc tải thật và chốt **`Mức ổn định nên dùng = Mức tối đa vẫn ổn định − 1`** (thay vì trừ sâu), áp dụng ngay sau khi đo xong. Mức tối đa vẫn ổn định hiển thị đúng nhãn xanh **`Ngưỡng ổn định`** trong màn hình Chọn mức xung; chỉ cảnh báo đỏ từ mức vượt ngưỡng trở lên.
+- **Hệ thống giao diện vẽ tay `CWindowGc` v68 (`E72OcMainView.cpp`):**
+  - **3 bố cục chuyển đổi trực tiếp:** `L5` (mặc định: đồng hồ 3 màu có vạch chia thể thao + kim mũi tên hướng tâm `K1` viền tương phản cao), `L4` (thanh cockpit ngang trên đỉnh + danh sách 100% chiều rộng), `L1` (cột đôi `35% / 65%`).
+  - **12 bảng màu (`C1`–`C12`):** 8 tông sáng dịu + 4 tông tối kỹ thuật, mặc định **`C2` (Trắng sứ tinh khôi)**, cỡ chữ số `10–18` (mặc định **`12`**), **In đậm: `Tắt`** mặc định, **Giữ xung tối đa: `Bật`** mặc định.
+  - **Bảng cài đặt nổi trong suốt (Live Preview Dock):** Vẽ phủ bán trong suốt ngay trên giao diện chính thật (`FillSmoothRR` alpha), giúp người dùng đổi bố cục, màu sắc, cỡ chữ, in đậm và ngôn ngữ thấy thay đổi tức thì theo từng phím bấm.
+  - **Thanh phân cách `N3` & hiển thị rõ ràng:** Loại bỏ dấu chấm tròn, thay bằng thanh 3 ô có vạch ngăn đổi màu (`XXX MHz │ K=XX │ +XX%`), toàn bộ mức ghi chuẩn `K=XX`, phần Chi tiết tách 2 dòng `Bật` / `Tắt`, hộp xác nhận 2 dòng căn giữa sau cả đo tự động và áp dụng nhanh.
+  - **Biểu tượng ứng dụng mới (`gfx/E72Oc_icon.svg` — Icon 11):** Chip CPU 3D bạc-xanh kết hợp đồng hồ tốc độ 3 màu chuẩn SVG Tiny 1.1 tương thích `mifconv` S60v3 FP2.
