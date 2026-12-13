@@ -1,6 +1,14 @@
 # OverDrive — Runtime 998.4 MHz CPU & 415 MHz LPDDR1 Overclock for Nokia E72 (Symbian S60v3 FP2)
 
-**OverDrive `v69` (Universal 2-Phase)** pushes the **Nokia E72** (`RM-530`, firmware `091.004`) from factory **`597 MHz` CPU / `300 MHz` RAM** up to **`998.4 MHz` CPU (`+67.1%`)** and **`415 MHz` LPDDR1 RAM (`+38.5%`, `222 MiB/s` READ, `+60%`)** at runtime — with **zero ROM flashing**, **0% screen flicker**, and **100% clean in-app Restore to Stock**.
+> **OverDrive v69 — EXPERIMENTAL**
+>
+> - **What it does:** Overclocks CPU (`597 → 998 MHz`) and RAM at runtime, and raises CPU core voltage (`1187.5 → 1350 mV`). No flashing.
+> - **Supported:** Nokia E72 `RM-530`, firmware `091.004` only. Needs RomPatcher+. Tested on two E72 units.
+> - **Risks:** Freezes, reboots, extra heat, shorter hardware life. Temperature and long-term stability have not been properly measured. Avoid the red levels (`K=63–65`).
+> - **Restore:** Tap **"Reset to stock"**, or reboot the phone.
+> - **Disclaimer:** Written with AI; idea and device testing by Ngoc Sang. Use at your own risk. No warranty.
+
+**OverDrive `v69` (Universal 2-Phase)** pushes the **Nokia E72** (`RM-530`, firmware `091.004`) from factory **`597 MHz` CPU / `300 MHz` RAM** up to **`998.4 MHz` CPU (`+67.1%`)** and **`415 MHz` LPDDR1 RAM (`+38.5%`, `222 MiB/s` READ, `+60%`)** at runtime — with **zero ROM flashing**, **0% screen flicker**, and **100% clean in-app Reset to stock**.
 
 > Tiếng Việt: xem [README.vi.md](README.vi.md) · Deep technical post-mortem & porting guide: [docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md) · Prebuilt packages: [`sis/OverDrive.sisx`](sis/OverDrive.sisx) / [`sis/OverDrive.sis`](sis/OverDrive.sis)
 

@@ -1,5 +1,13 @@
 # OverDrive — Ép Xung 998.4 MHz CPU & 415 MHz RAM LPDDR1 Cho Nokia E72 (Symbian S60v3 FP2)
 
+> **OverDrive v69 — THỬ NGHIỆM (EXPERIMENTAL)**
+>
+> - **Chức năng:** Ép xung CPU (`597 → 998 MHz`) và RAM ngay lúc đang chạy, đồng thời tăng điện áp lõi CPU (`1187,5 → 1350 mV`). Không flash ROM.
+> - **Hỗ trợ:** Chỉ Nokia E72 `RM-530`, firmware `091.004`. Cần RomPatcher+. Mới kiểm thử thực tế trên 2 máy E72.
+> - **Rủi ro:** Có thể gây đơ máy, tự khởi động lại, nóng hơn, giảm tuổi thọ phần cứng. Nhiệt độ và độ ổn định lâu dài chưa được đo đạc đầy đủ. Tránh các mức màu đỏ (`K=63–65`).
+> - **Khôi phục:** Bấm **"Khôi phục gốc"**, hoặc khởi động lại điện thoại.
+> - **Lưu ý:** Mã nguồn được viết cùng AI; ý tưởng và thử nghiệm trực tiếp trên máy thật bởi Ngọc Sang. Tự chịu rủi ro khi sử dụng, không bảo hành.
+
 **OverDrive `v69` (Universal 2-Phase)** nâng hiệu năng **Nokia E72** (`RM-530`, firmware `091.004`) trực tiếp lúc đang chạy từ mặc định **`597 MHz` CPU / `300 MHz` RAM** lên tới **`998.4 MHz` CPU (`+67,1%`)** và **`415 MHz` RAM LPDDR1 (`+38,5%`, băng thông đọc `222 MiB/s`, `+60%`)** — **không cần flash ROM**, **0% nháy màn hình**, và **khôi phục 100% về gốc ngay trong app**.
 
 > English: see [README.md](README.md) · Phân tích kỹ thuật v69 & tổng kết sai lầm bản cũ: [docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md) · Bản cài sẵn: [`sis/OverDrive.sisx`](sis/OverDrive.sisx) / [`sis/OverDrive.sis`](sis/OverDrive.sis)
