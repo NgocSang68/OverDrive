@@ -1,6 +1,8 @@
 # OverDrive v69 (Universal 2-Phase) — Complete Hardware Architecture, v68 Post-Mortem & Porting Guide
 
 > **Verified on real hardware (`[VERIFIED-HW]`):** Tested across **two independent physical Nokia E72-1 (`RM-530`, fw `091.004`) units** — the primary device (`K=46 → 998.4 MHz + 415 MHz LPDDR1`) AND a second device that was previously hard-stuck at **`K=34 (742 MHz)`** on `v68`, which immediately reached **`998 MHz`** on `v69`.
+>
+> **SPMark 3D Real-Hardware Proof (`K=61`, `998 MHz` + `407 MHz` RAM):** `2035 → 3184` (`+56.5%`), `3D Game: 26.25 → 40.80 fps` (`+55.4%`), `FillRate: 7.13 → 11.06 Mtexels/s` (`+55.1%`), `PolyCount: 154.76 → 244.99 Ktriangles/s` (`+58.3%`). See [`images/OverDrive_v69_SPMark_597_vs_998MHz.jpg`](images/OverDrive_v69_SPMark_597_vs_998MHz.jpg).
 
 ---
 

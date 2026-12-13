@@ -8,6 +8,21 @@ Tác giả: **Ngọc Sang** (Việt Nam). Ý tưởng vá DVFS ban đầu kế t
 
 ---
 
+## Chứng Minh Thực Tế Trên Máy Thật — SPMark 3D (Gốc `597 MHz` vs. OverDrive `v69` `998 MHz`)
+
+![OverDrive v69 Chứng minh SPMark 3D trên Nokia E72 thật: Gốc 597 MHz (2035 điểm / 26.25 fps) vs OverDrive 998 MHz K=61 (3184 điểm / 40.80 fps)](docs/images/OverDrive_v69_SPMark_597_vs_998MHz.jpg)
+
+| SPMark for Symbian OS v9 (Nokia E72 thật) | Gốc (`597 MHz`, RAM `300 MHz`) | OverDrive `v69` `K=61` (`998 MHz`, RAM `407 MHz`) | Mức tăng thực tế |
+|---|---|---|---|
+| **Điểm SPMark 3D** | `2035` | **`3184`** | **`+56,5%`** |
+| **3D Game FPS** | `26,25 fps` | **`40,80 fps`** | **`+55,4%`** |
+| **3D FillRate** | `7,13 Mtexels/s` | **`11,06 Mtexels/s`** | **`+55,1%`** |
+| **3D PolyCount** | `154,76 Ktriangles/s` | **`244,99 Ktriangles/s`** | **`+58,3%`** |
+
+*(Chưa hết, mức **`K=62` (`998 MHz+`, RAM `415 MHz`, `J9C2 + NoPwd`, `DISPC /3`)** còn đẩy băng thông RAM cao hơn nữa khi chơi game nặng.)*
+
+---
+
 ## Đột Phá Của Bản v69 (Universal 2-Phase) So Với v68
 
 Ở bản `v68`, ứng dụng chạm trần cứng quanh `785–794 MHz` (`K=44..46`) trên máy khỏe, còn một số máy E72 khác (cùng `RM-530`, cùng fw `091.004`) lại kẹt cứng ngay ở **`742 MHz` (`K=34`)**. Sau khi dịch ngược sâu ROM gốc (`power_resources.dll`, `karap.dll`, `dvfs_hal.dll`, `d_display.ldd`) và chạy bộ công cụ đo phần cứng thật (`tools/lab_probes/`), chúng tôi chứng minh được: **bức tường `K=34..46` của v68 KHÔNG phải do lô chip yếu**, mà do v68 ép ở chế độ VCO `1x` với điện áp lõi bị khóa gốc (`1187.5 mV`) và bus ngoại vi `Domain B /8` bị đẩy sát trần `~100 MHz`.

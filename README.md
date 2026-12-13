@@ -8,6 +8,21 @@ Author: **Ngọc Sang** (Việt Nam). The original DVFS-patching concept came fr
 
 ---
 
+## Real-Hardware Proof — SPMark 3D Benchmark (Stock `597 MHz` vs. OverDrive `v69` `998 MHz`)
+
+![OverDrive v69 Real-Hardware SPMark 3D Proof: Stock 597 MHz (2035 pts / 26.25 fps) vs OverDrive 998 MHz K=61 (3184 pts / 40.80 fps)](docs/images/OverDrive_v69_SPMark_597_vs_998MHz.jpg)
+
+| SPMark for Symbian OS v9 (Real Nokia E72) | Stock (`597 MHz`, `300 MHz` RAM) | OverDrive `v69` `K=61` (`998 MHz`, `407 MHz` RAM) | Real Gain |
+|---|---|---|---|
+| **SPMark 3D Score** | `2035` | **`3184`** | **`+56.5%`** |
+| **3D Game FPS** | `26.25 fps` | **`40.80 fps`** | **`+55.4%`** |
+| **3D FillRate** | `7.13 Mtexels/s` | **`11.06 Mtexels/s`** | **`+55.1%`** |
+| **3D PolyCount** | `154.76 Ktriangles/s` | **`244.99 Ktriangles/s`** | **`+58.3%`** |
+
+*(Even higher RAM throughput is available on **`K=62` (`998 MHz+`, `415 MHz` LPDDR1, `J9C2 + NoPwd`, `DISPC /3`)**.)*
+
+---
+
 ## What Changed in v69 (The Universal 2-Phase Breakthrough vs. v68)
 
 On `v68`, the app appeared to hit a hard wall around `785–794 MHz` (`K=44..46`) on strong units and as low as **`742 MHz` (`K=34`)** on other identical `RM-530` units. Deep ROM reverse engineering (`power_resources.dll`, `karap.dll`, `dvfs_hal.dll`, `d_display.ldd`) and bare-metal hardware probing (`tools/lab_probes/`) proved that **the v68 wall was NOT silicon lottery** — it was caused by running `PLL0` in `1x` VCO mode at locked stock voltage (`1187.5 mV`) with `Domain B /8` nearing its `~100 MHz` ceiling.
