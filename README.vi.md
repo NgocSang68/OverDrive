@@ -134,5 +134,5 @@ OverDrive/
 ## Cách Build, Ghi Công & Giấy Phép
 
 - **Build:** Cần Windows, **S60 3rd Edition FP2 SDK**, **GCC 15.2.0 (`arm-none-symbianelf-g++`)** và **Perl**. Chạy thẳng **`E72Oc_build_auto_v45.bat`** hoặc xem [docs/BUILD.md](docs/BUILD.md).
-- **Ghi công:** **Ngọc Sang** (Việt Nam) — tác giả, dịch ngược, lõi kernel v69, giao diện & kiểm thử đa máy; [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT); [IlSocio/Symbian-RomPatcherPlus](https://github.com/IlSocio/Symbian-RomPatcherPlus).
+- **Ghi công:** **Ngọc Sang** (Việt Nam) — tác giả; [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT); [IlSocio/Symbian-RomPatcherPlus](https://github.com/IlSocio/Symbian-RomPatcherPlus).
 - **Giấy phép:** **MIT** (xem [LICENSE](LICENSE)).

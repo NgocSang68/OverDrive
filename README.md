@@ -137,7 +137,7 @@ Requires Windows, **S60 3rd Edition FP2 SDK**, **GCC 15.2.0 (`arm-none-symbianel
 
 ## Credits & License
 
-- **Ngọc Sang** (Việt Nam) — author, reverse engineering, v69 2x/VCore/PLL3/SDRC kernel engine, custom UI, and multi-unit hardware validation.
+- **Ngọc Sang** (Việt Nam) — author.
 - [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) — original inspiration & OMAP2420 DVFS concepts (MIT).
 - [IlSocio/Symbian-RomPatcherPlus](https://github.com/IlSocio/Symbian-RomPatcherPlus) — RomPatcher+ & `patcherShadow.ldd` kernel driver.
 - Licensed under **MIT** (see [LICENSE](LICENSE)).
