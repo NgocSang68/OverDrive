@@ -135,7 +135,7 @@ if exist OverDrive.sisx del /f /q OverDrive.sisx
 if exist OverDrive_tmp.sisx del /f /q OverDrive_tmp.sisx
 if exist E72Oc_build.pkg del /f /q E72Oc_build.pkg
 
-powershell -NoProfile -Command "(Get-Content 'E72Oc_template.pkg') -replace '@SDK@', '%SDK%' -replace '@PLAT@', '%PLAT%' -replace '@VERBUILD@', '68' | Set-Content -Encoding ASCII 'E72Oc_build.pkg'"
+powershell -NoProfile -Command "(Get-Content 'E72Oc_template.pkg') -replace '@SDK@', '%SDK%' -replace '@PLAT@', '%PLAT%' -replace '@VERBUILD@', '69' | Set-Content -Encoding ASCII 'E72Oc_build.pkg'"
 if errorlevel 1 goto sync_fail
 if "%ICON_OK%"=="1" echo "%SDK%\epoc32\data\z\resource\apps\E72Oc_aif.mif" -"!:\resource\apps\E72Oc_aif.mif">>E72Oc_build.pkg
 

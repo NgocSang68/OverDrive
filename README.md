@@ -1,104 +1,91 @@
-# OverDrive — Runtime CPU Overclock for Nokia E72 (Symbian S60 3rd Edition FP2)
+# OverDrive — Runtime 998.4 MHz CPU & 415 MHz LPDDR1 Overclock for Nokia E72 (Symbian S60v3 FP2)
 
-**OverDrive** (`v68` / `Version 2.6.68`) boosts the CPU clock of the **Nokia E72** (`RM-530`, firmware `091.004`) at runtime with zero ROM flashing.
+**OverDrive `v69` (Universal 2-Phase)** pushes the **Nokia E72** (`RM-530`, firmware `091.004`) from factory **`597 MHz` CPU / `300 MHz` RAM** up to **`998.4 MHz` CPU (`+67.1%`)** and **`415 MHz` LPDDR1 RAM (`+38.5%`, `222 MiB/s` READ, `+60%`)** at runtime — with **zero ROM flashing**, **0% screen flicker**, and **100% clean in-app Restore to Stock**.
 
-> Tiếng Việt: xem [README.vi.md](README.vi.md) · Latest package: [Releases (v68)](https://github.com/NgocSang68/OverDrive/releases/tag/v68)
+> Tiếng Việt: xem [README.vi.md](README.vi.md) · Deep technical post-mortem & porting guide: [docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md) · Prebuilt packages: [`sis/OverDrive.sisx`](sis/OverDrive.sisx) / [`sis/OverDrive.sis`](sis/OverDrive.sis)
 
-Author: **Ngọc Sang** (Việt Nam). The initial concept and DVFS-patching lessons come from [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT, N95 8GB / E90, OMAP2420). Because the Nokia E72 runs on the completely different **Nokia Rapido (`ARM1176JZF-S r0p4`)** platform, every MMIO register, ROM signature, kernel patch, and hardware measurement here was reverse-engineered and tested independently on real Nokia E72 hardware.
+Author: **Ngọc Sang** (Việt Nam). The original DVFS-patching concept came from [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT, OMAP2420). Because Nokia E72 runs on the completely different **Nokia RapuYama / Rapido (`ARM1176JZF-S r0p4`, 65nm)** platform, every MMIO register (`PLL0 2x`, `PLL3`, `PRCM`, `SDRC`, `Gazoo CBUS VCore`, `DISPC`), ROM signature, kernel helper, and benchmark in this repository was reverse-engineered and verified on **multiple physical Nokia E72-1 units**.
 
 ---
 
-## Screenshots (v68 — Real 1:1 320×240, Font Size 12)
+## What Changed in v69 (The Universal 2-Phase Breakthrough vs. v68)
 
-![OverDrive v68 — Complete 25-Screen UI & All 12 Themes](docs/images/OverDrive_v68_Tong_Hop_Giao_Dien.png)
+On `v68`, the app appeared to hit a hard wall around `785–794 MHz` (`K=44..46`) on strong units and as low as **`742 MHz` (`K=34`)** on other identical `RM-530` units. Deep ROM reverse engineering (`power_resources.dll`, `karap.dll`, `dvfs_hal.dll`, `d_display.ldd`) and bare-metal hardware probing (`tools/lab_probes/`) proved that **the v68 wall was NOT silicon lottery** — it was caused by running `PLL0` in `1x` VCO mode at locked stock voltage (`1187.5 mV`) with `Domain B /8` nearing its `~100 MHz` ceiling.
+
+**Real-silicon cross-unit proof:** A second physical Nokia E72 that previously crashed above **`K=34 (742 MHz)`** on `v68` jumped straight to **`998 MHz`** on `v69` — matching the author's primary unit!
+
+| Subsystem | Stock (Factory) | OverDrive `v68` | OverDrive `v69` (Universal 2-Phase) |
+|---|---|---|---|
+| **CPU Clock (`PLL0`)** | `597.3 MHz` (`1x`, `N=8 M=140`) | `742–794 MHz` (`1x`, unit-stuck `K=34..46`) | **`998.4 MHz`** (`2x`, `N=8 M=117`, **`+67.1%`**, VCO runs at just `499 MHz`!) |
+| **Experimental Red Tiers** | — | `800–832 MHz` (`N=5` 1x) | **`1005 / 1024 / 1037 MHz`** (`K=63..65`, red warning, `DomA > 250 MHz`) |
+| **Core Voltage (`VCore`, Gazoo CBUS `0x0D`)** | `1187.5 mV` (`DAC 25`) | Locked at stock (v68 thought unchangeable) | **`1250 → 1350.0 mV`** (`DAC 20 → 12`, clamped strictly to Nokia cold-boot spec max) |
+| **LPDDR1 RAM Clock (`PLL3` `0xC6032664`)** | `300.0 MHz` (`N=4 M=39`) | Untouched (`300 MHz`) | **`407 MHz`** Daily (`K=61`) / **`415 MHz`** Gaming (`K=62`, **`+38.5%`**), per-unit capped |
+| **RAM Bandwidth / Latency** | `135–145 MiB/s` / `~260–316 ns` | `153–155 MiB/s` | **`222 MiB/s` READ (`+60%`), `800–888 MiB/s` WRITE, `150–162 ns`** |
+| **SDRC LPDDR1 Timing & Errata** | Stock (`9C/A0/A4/70`) | Untouched | **`J9C1`/`J9C2` + `A0Fix (0x13330)` + dynamic `RFR` + `NoPwd (0x351)` (Erratum 1.150)** |
+| **L3 Bus (`Domain A = PLL0/4`)** | `149.3 MHz` | `186–198 MHz` | **`249.6 MHz`** (right under the `250.0 MHz` hardware flicker boundary — zero `/6` needed!) |
+| **Peripheral Bus (`Domain B`)** | `74.7 MHz` (`/8`) | `93–99 MHz` (`/8`, near crash ceiling) | **`83.2 MHz`** (`PLL0 / 12` in `2x` — *lower* than v68 `K=34`!) |
+| **Display Clock (`DISPC`)** | `150 MHz` (`PLL3 / 2`) | `150 MHz` (`/2`) | `204 MHz` (`/2` at `407M`) · **`138 MHz`** (`/3` at `415M` & `K=63..65`, within `<=173 MHz` spec) |
+| **Calibration Engine** | 1-phase `1x` walk | Stops at `K=34..46` `1x` VCO wall | **2-Phase 16-Step**: Phase 1 pure `2x` CPU (`300M` stock RAM), Phase 2 independent `PLL3` RAM |
+| **Hold Max Clock (`DVFS`)** | Manual toggle | Manual toggle | Auto-**ON** on OC, **locked ON** for `2x` (`K>=47`, prevents idle crash), unlocked for `1x`, auto-**OFF** on Reset |
+| **Hardware Telemetry UI** | CPU MHz only | CPU MHz only | **7-Row Stock → Applied Card** (CPU, LPDDR1 RAM + unit max + timing tier, VCore, L3, DomB, DISPC, DVFS) |
+
+---
+
+## Screenshots (UI Foundation & 12 Color Themes)
+
+![OverDrive UI & All 12 Themes](docs/images/OverDrive_v68_Tong_Hop_Giao_Dien.png)
 
 <details>
 <summary><b>View all 12 Main Menu Color Themes (C1–C12) side-by-side</b></summary>
 
-![OverDrive v68 — All 12 Main Menu Themes C1-C12](docs/images/OverDrive_v68_12_Bang_Mau.png)
+![OverDrive All 12 Main Menu Themes C1-C12](docs/images/OverDrive_v68_12_Bang_Mau.png)
 
 </details>
 
 ---
 
-## Key Improvements & Fixes vs. First Release (v44 → v68)
-
-Real-world testing across multiple Nokia E72 units after the first release revealed a key hardware fact: **identical Nokia E72 (`RM-530`) phones come from different silicon batches and have different stable overclock ceilings** (for example, one unit stays rock-solid at `K=44`, while another stays stable only up to `K=33`). Version `v68` directly addresses this with major usability and engine upgrades:
-
-- **Automatic per-unit calibration on first install:** Probes your exact phone under load on first launch and locks `Recommended stable = Max stable - 1` (re-runnable anytime).
-- **Keeps the applied clock after exiting the app.**
-- **Restore stock clock (`597 MHz`) right inside the app:** When you are done, just open OverDrive and tap **Restore stock** — the old version required rebooting the phone.
-- **Completely redesigned UI:** 3 switchable layouts (`L5` default, `L4`, `L1`), 12 light/dark color themes (`C2` default), numeric font sizing (`10–18`, default `12`), Bold toggle (default `OFF`) with translucent live-preview controls, and a brand-new app icon.
-- **Lower clock steps & custom clock entry:** No longer restricted to high fixed levels (`K=44..48`); choose lower stable steps or enter your own custom `K` level, with green *Stable threshold* indicators and red warnings only above the ceiling.
-- **Much faster overclocking & zero screen flicker:** Reduced apply time from ~1 minute down to **a few seconds (~1.5 s)** and completely eliminated screen blur/flicker during switching via atomic kernel `PLL0` locking and LCD frame sync.
-- **Clean private storage (`C:\private\e0a1d4c5\`):** Uninstalling OverDrive removes all saved settings and calibration files automatically.
-
----
-
-## Built-in "Hold Max Clock" (No RomPatcher+ `.rmp` Needed) & Recommended Usage
-
-- **Toggle directly inside OverDrive:** To lock the CPU continuously at your chosen clock, you **no longer need to copy or enable any `.rmp` patch in RomPatcher+** — toggle **Hold max clock** right inside the app (**ON** by default).
-- **ON vs. OFF behavior:**
-  - **ON:** Keeps the CPU continuously locked at your selected clock via an in-RAM 2-point DVFS patch.
-  - **OFF:** Drops back to stock frequency when idle or under light load and ramps up only under heavy load. However, frequent clock hopping can cause slower app loading or micro-stutter during transitions.
-- **Recommended daily workflow:** Keep **Hold max clock ON** whenever you overclock (e.g. while gaming). When you finish playing, simply open OverDrive and tap **Restore stock (`597 MHz`)** to keep the phone cool and reduce wear.
-
----
-
-## Status
-
-| Component | State |
-|---|---|
-| Target hardware | **Nokia E72-1 (`RM-530`, firmware `091.004`, Machine UID `0x20014DD0`)** |
-| Atomic `PLL0` lock + 2-point DVFS + Per-unit calibration + Clean Reset | Verified on real Nokia E72 hardware & emulator |
-| v68 UI (`L5`/`L4`/`L1`, 12 themes, font `10–18`, Bold toggle, 3 languages, Icon 11) | Verified & packaged (`OverDrive.sis` / `.sisx`) |
-| Other devices / firmware | **Not supported** (different ROM addresses & clock tree). Do not attempt. |
-
----
-
 ## How to Use
 
-1. Ensure **RomPatcher+** (providing `patcherShadow.ldd` / `RomPatcherPlus.Driver`) is installed on your Nokia E72 (`RM-530`, fw `091.004`). *You do NOT need `Always_Max_CPU_Speed.rmp` enabled.*
-2. Install **`OverDrive.sis`** (or self-signed **`OverDrive.sisx`**) from [Releases (v68)](https://github.com/NgocSang68/OverDrive/releases/tag/v68).
+1. Ensure **RomPatcher+** (`patcherShadow.ldd` / `RomPatcherPlus.Driver`) is installed on your **Nokia E72-1 (`RM-530`, firmware `091.004`)**. *You do NOT need `Always_Max_CPU_Speed.rmp` enabled.*
+2. Install **[`sis/OverDrive.sisx`](sis/OverDrive.sisx)** (self-signed) or **[`sis/OverDrive.sis`](sis/OverDrive.sis)** (unsigned).
 3. Open **OverDrive**:
-   - **First launch:** Pick your language → run **First-Time Calibration**. Your phone may reboot once when hitting its upper silicon ceiling (normal) — reopen OverDrive to finish and auto-apply your safe level (`max - 1`).
-   - **Daily use:** Tap **Quick Apply** (or **Choose Clock** → pick any preset or custom `K=XX` → **Apply**). Finishes in ~1.5 seconds.
-4. **Exit the app immediately** — the clock stays active. When done, reopen OverDrive and tap **Restore stock** to return cleanly to `597 MHz` without rebooting.
+   - **First launch (or after upgrading from v68):** Run **2-Phase Calibration (16 steps)**:
+     - **Phase 1 (11 steps):** Probes pure CPU (`597 → 700 → 802..998 MHz` in `2x` mode) while keeping LPDDR1 RAM locked at `300 MHz` stock — completely skipping the fragile `1x` `K=34..46` VCO trap.
+     - **Phase 2 (5 steps):** Probes independent LPDDR1 RAM (`PLL3` `353 → 376 → 392 → 407 → 415 MHz`) to find your unit's exact `maxRamM` without ever dragging down your CPU clock.
+     - If your phone reboots at a RAM limit during Phase 2, reopen OverDrive — it preserves your full CPU score (`998 MHz`) and caps only RAM to the last clean step!
+   - **Daily & Gaming presets:**
+     - **`K=61` (`998 MHz`, `407 MHz` RAM, `J9C1`, `DISPC /2`):** Rock-solid daily preset.
+     - **`K=62` (`998 MHz+`, `415 MHz` RAM, `J9C2 + NoPwd`, `DISPC /3`):** Maximum gaming throughput (`222 MiB/s` READ).
+     - **`K=63..65` (`1005 / 1024 / 1037 MHz`, Red):** Experimental tiers above the `250 MHz` L3 boundary (expect LCD flicker; for enthusiasts testing silicon limits).
+4. **Exit the app immediately** — all clocks & timings stay active. When done gaming, open OverDrive and tap **Restore stock** to cleanly unwind `SDRC → PLL3 → DISPC → PLL0 1x → DomB /8 → VCore → DVFS OFF` back to `597 MHz / 300 MHz` with **0 shadow patches left** and no reboot required.
 
 ---
 
-## Safety
+## Safety Architecture
 
-- **Zero flash writes:** All patches reside purely in shadow RAM and volatile registers. Rebooting or pulling the battery always restores factory behavior.
-- **Crash-safe calibration:** Flushes a `trying` flag before every probe step so a hard reboot at the silicon ceiling is detected automatically on next launch.
-- **Automatic slip fallback (`TryLockLevelNoLag`):** Verifies actual CPU speed after locking; if `PLL0` slips (~165 MHz), steps down automatically (`K-1`, `K-2`, …).
-- **Clean Reset to Stock:** Smoothly steps `PLL0` down `-2` per step to `597 MHz`, restores original ROM bytes across `SetPll`, `dvfs_hal.dll`, and `dvfs_interface.ldd`, and frees all 3 shadow pages via `FreeShadow`.
+- **Zero flash writes:** Every patch lives strictly in volatile shadow RAM and live MMIO registers. Rebooting or pulling the battery always returns the phone to 100% factory state.
+- **Cold-boot VCore ceiling:** `VCore` is hard-clamped at `DAC = 12` (`1350.0 mV`) — Nokia's own factory cold-boot voltage specification for Gazoo `0x0D`.
+- **Automatic RAM timing fallback (`Apply2xProfile`):** Immediately runs `VerifyRamPatternFast(256 KB)` after tightening `SDRC 0xC601009C`; any single-bit mismatch automatically falls back `J9C2 → J9C1 → Stock`.
+- **OS-Idle `2x` protection:** Patches `power_resources.dll` `2x` wake/sleep hooks (`0x800AE064`, `0x800AE0F4`) and locks **Hold max clock ON** whenever `K >= 47` (`2x`), preventing Symbian idle state transitions from crashing the phone.
+- **Ordered atomic unwind (`ResetToStock`):** Restores every modified register in strict reverse order and verifies `cleanRom` (zero residual ROM/shadow patches).
 - Use at your own risk; no warranty (see [LICENSE](LICENSE)).
 
 ---
 
-## How It Works (For Developers & Learners)
+## Documentation, Lab Probes & Porting Roadmap (For Developers & Learners)
 
-1. **Nokia Rapido Clock Tree (`PLL0`):** Reference crystal is `38.4 MHz`. `PLL0` (`0xC6032604`, control `0xC603260C`) computes `f = 38.4 MHz × M / (N + 1)`. Stock top DVFS state is `N=8, M=140` (`597.3 MHz`). Adding `K` sets `M = 140 + K` (e.g. `K=44` → `M=184` → `785.1 MHz`). For `Turbo N=5` (`K=47..52`), `PLL0` uses `N=5, M=125..130` (`800–832 MHz`) while shifting Domain B in `0xC6033004` from `/8` to `/12` to keep peripherals `< 100 MHz`.
-2. **Kernel Bridge (`patcherShadow.ldd` + `dvfs_interface.ldd`):** Opens `RomPatcherPlus.Driver` (`ioctl 105 = WriteBytes`, `ioctl 100 = FreeShadow`) and maps a single shadow page onto `dvfs_interface.ldd` (`DoControl(1)` at `0x8011E138` + a 128-byte helper at `0x8011E190`).
-3. **Atomic PLL Relock & Flicker-Free Switching (`CFastKernelSession`):** Flushes the UI and waits `40 ms` (> 1 LCD frame of `32.88 ms`), then in kernel mode masks `IRQ + FIQ` (`cpsid if`), checks `KPllReg` against the expected state, executes `ecust.dll`'s exact strobe sequence (`KPllReg` → `0x9480` → `0xD400` → `0xD480`), restores `CPSR`, and polls `[[0xC8004390] + 0x1F0] & 8` for lock.
-4. **OS `SetPll` Hook (`power_resources.dll`):** Located by 4-word signature at `0x800ADEE8` and patched with 8 words so whenever Symbian OS enters top DVFS (`M == stockM`), the OS itself locks `(targetN, targetM)` safely.
-5. **2-Point DVFS Hook (`dvfs_hal.dll`):** Patches both `QuantizePerf` (`0x8011A990`) and `GetMaxPolicyPerf` (`0x8011AB44`) to `mov r0, #100; bx lr`, keeping `HasPerfChanged == 0` so DVFS stays locked quietly at top speed without spamming `PRM::ChangeResourceState`.
+This repository includes **all hardware probe apps, stress-lab apps, and ROM reverse-engineering scripts** so developers can study every mechanism and port the `v69` architecture to other Nokia RapuYama devices (such as **Nokia E5-00**, **E52**, **C5-00**, **6700c**):
 
----
-
-## Learning Roadmap & Documentation
-
-To study **Symbian S60 kernel patching, ARM1176 reverse engineering, or custom `CWindowGc` UI rendering**, read the docs in this order:
-
-| Order | Document | What you will learn |
+| Order | Document / Tool | What you will learn |
 |---|---|---|
-| 1 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | Rapido clock tree, MMIO registers, `CFastKernelSession` assembly, 2-point DVFS hook, `Turbo N=5`, clean shadow release, and v68 UI/storage architecture |
-| 2 | [docs/FINDINGS.md](docs/FINDINGS.md) | Real Nokia E72 measurements (PMU vs timing loop, ~90 ns fixed DRAM latency, 192 MHz vs 600 MHz explained, Gazoo PMIC voltage limits) |
-| 3 | [docs/LESSONS.md](docs/LESSONS.md) | Real crashes & bugs (`USER 23`, 16-byte shadow alignment, SDRAM Domain A lockups, PLL slip) and hard rules never to repeat |
-| 4 | [docs/DEVELOPER_MODE.md](docs/DEVELOPER_MODE.md) | All 22 hardware experiments, background DVFS sampler, stability soak tests, and Rescue mode |
-| 5 | [docs/BUILD.md](docs/BUILD.md) | Full build guide (S60 FP2 SDK + GCC 15.2.0 + Perl), PC syntax-checking (`hostcheck`), UTF-16LE string generator, and ARM disassembly tools |
-| 6 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Complete engineering history from `v1` probe to `v68` |
+| 1 | **[docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md)** | **START HERE for v69:** Complete v69 architecture (`2x` `PLL0`, `PLL3` LPDDR1, `Gazoo CBUS VCore`, `SDRC` JEDEC + Erratum `1.150`, `DISPC /3`), full `K=0..65` table, v68 vs v69 diff, **9 debunked v68 myths**, and porting guide for E5-00 / E52 |
+| 2 | [tools/lab_probes/README.md](tools/lab_probes/README.md) | Source code + build scripts for **`E72_DeepHwProbe`**, **`E72_OcLab`**, and **`re_scripts/`** used to discover and benchmark `998.4 MHz` + `415 MHz` RAM on real silicon |
+| 3 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | Rapido/RapuYama clock tree, MMIO registers, `CFastKernelSession` kernel bridge, 2-point DVFS hook, and UI/storage architecture (updated with v69 notes) |
+| 4 | [docs/FINDINGS.md](docs/FINDINGS.md) | Historical real-device measurements (`v30–v68`) plus v69 real-silicon breakthrough numbers |
+| 5 | [docs/LESSONS.md](docs/LESSONS.md) | Real crashes & bugs (`USER 23`, 16-byte shadow alignment, Domain A rules, PLL slip) never to repeat |
+| 6 | [docs/DEVELOPER_MODE.md](docs/DEVELOPER_MODE.md) | Built-in 22 hardware experiments, background DVFS sampler, soak tests, and Rescue mode |
+| 7 | [docs/BUILD.md](docs/BUILD.md) | Full Windows build setup (S60 FP2 SDK + GCC 15.2.0 + Perl), PC `hostcheck`, UTF-16LE string generator |
+| 8 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Complete engineering log from `v1` probe to `v69` Universal 2-Phase |
 
 ---
 
@@ -106,45 +93,36 @@ To study **Symbian S60 kernel patching, ARM1176 reverse engineering, or custom `
 
 ```text
 OverDrive/
-├── E72Oc_build_auto_v45.bat   One-click Windows build script (MIF/EXE/SIS/SISX)
-├── group/                     bld.inf, E72Oc.mmp (UID3 0xE0A1D4C5, capabilities, GCCE flags)
+├── E72Oc_build_auto_v45.bat       One-click Windows build script (MIF / EXE / SIS / SISX)
+├── group/                         bld.inf, E72Oc.mmp (UID3 0xE0A1D4C5, capabilities, GCCE flags)
 ├── src/
-│   ├── E72OcEngine.cpp        Kernel bridge, atomic PLL0/DVFS hooks, calibration & 22 dev tests
-│   ├── E72OcMainView.cpp      Custom CWindowGc UI (L5/L4/L1, 12 themes, live-preview dock)
-│   ├── E72OcContainer.cpp     Developer Mode UI (legacy v42 diagnostic console)
-│   ├── E72OcAppUi.cpp         View switching (Main ↔ Dev) and Back key routing
-│   ├── E72OcStrData.h         Generated UTF-16LE trilingual string tables (EN / VI / ID)
-│   └── E72OcPatchData.h       Embedded Always_Max_CPU_Speed.rmp payload (reference/legacy)
-├── inc/                       Matching headers and string IDs (E72OcStrIds.h)
-├── data/                      Symbian .rss resources and icon toggle includes
-├── gfx/E72Oc_icon.svg         SVG Tiny 1.1 icon source (Icon 11)
-├── sis/                       Package template (E72Oc_template.pkg) & prebuilt .sis / .sisx
-├── patch/                     Standalone Always_Max_CPU_Speed.rmp (no longer required in v45+)
+│   ├── E72OcEngine.cpp            v69 kernel engine (PLL0 2x, CBUS VCore, PLL3, SDRC, DISPC, 2-Phase Calib)
+│   ├── E72OcMainView.cpp          Custom CWindowGc UI (L5/L4/L1, 12 themes, 7-row telemetry, red tiers)
+│   ├── E72OcContainer.cpp         Developer Mode UI (22 hardware diagnostic tests)
+│   ├── E72OcAppUi.cpp             View routing (Main ↔ Dev) and Back key handling
+│   ├── E72OcStrData.h             Generated UTF-16LE trilingual string tables (EN / VI / ID)
+│   └── E72OcPatchData.h           Embedded legacy Always_Max_CPU_Speed.rmp payload
+├── inc/                           Headers (E72OcEngine.h with TOcTelemetry, E72OcMainView.h, E72OcStrIds.h)
+├── data/ & gfx/                   Symbian .rss resources & SVG Tiny 1.1 icon source (Icon 11)
+├── sis/                           Package template & prebuilt v69 OverDrive.sis / OverDrive.sisx
 ├── tools/
-│   ├── gen_strings.py         Trilingual UTF-16LE string generator
-│   ├── armdis.py              ARM disassembly helper by file offset (Capstone)
-│   ├── scan_regs.py           0xC6xxxxxx MMIO register scanner for ROM binaries
-│   ├── loganalyze.py          Multi-run e72oc_log.txt analyzer & crash detector
-│   └── hostcheck/             Mock Symbian headers for fast g++ -fsyntax-only checks on PC
-└── docs/                      Full technical docs & UI screenshots (docs/images/)
+│   ├── lab_probes/                Full source of E72_DeepHwProbe, E72_OcLab & ROM re_scripts/
+│   ├── gen_strings.py             Trilingual UTF-16LE string generator
+│   ├── armdis.py / scan_regs.py   ARM disassembler & 0xC6xxxxxx MMIO scanner
+│   ├── loganalyze.py              Multi-run log analyzer & crash detector
+│   └── hostcheck/ & hostcheck_ui/ Mock Symbian headers for fast PC syntax checks
+└── docs/                          V69 breakthrough post-mortem, technical docs, changelog & UI screenshots
 ```
-
-*Internal identifiers keep the `E72Oc` prefix from the initial probe; the published app, icon, and packages are named **OverDrive**.*
 
 ---
 
 ## Building
 
-Requires Windows, **S60 3rd Edition FP2 SDK**, **GCC 15.2.0 (`arm-none-symbianelf-g++`)**, and **Perl**. Run **`E72Oc_build_auto_v45.bat`** directly or follow the step-by-step instructions and PC tooling guide in [docs/BUILD.md](docs/BUILD.md).
+Requires Windows, **S60 3rd Edition FP2 SDK**, **GCC 15.2.0 (`arm-none-symbianelf-g++`)**, and **Perl**. Run **`E72Oc_build_auto_v45.bat`** directly or see [docs/BUILD.md](docs/BUILD.md).
 
----
+## Credits & License
 
-## Credits
-
-- **Ngọc Sang** (Việt Nam) — author, reverse engineering, kernel engine, custom UI, and real-device testing on Nokia E72.
-- [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) — original inspiration and OMAP2420 DVFS/kernel patching insights (MIT).
-- [IlSocio/Symbian-RomPatcherPlus](https://github.com/IlSocio/Symbian-RomPatcherPlus) — RomPatcher+ and `patcherShadow.ldd` kernel driver.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+- **Ngọc Sang** (Việt Nam) — author, reverse engineering, v69 2x/VCore/PLL3/SDRC kernel engine, custom UI, and multi-unit hardware validation.
+- [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) — original inspiration & OMAP2420 DVFS concepts (MIT).
+- [IlSocio/Symbian-RomPatcherPlus](https://github.com/IlSocio/Symbian-RomPatcherPlus) — RomPatcher+ & `patcherShadow.ldd` kernel driver.
+- Licensed under **MIT** (see [LICENSE](LICENSE)).

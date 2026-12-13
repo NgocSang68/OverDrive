@@ -1,4 +1,5 @@
-// OverDrive v68 (Version 2.6.68):
+// OverDrive v69 (Version 2.6.69):
+//  - 2x CPU up to 998 MHz + VCore up to 1350 mV + 415 MHz LPDDR Turbo + J9C1/J9C2 + A0/70/A4 + DISPC/3
 //  - Icon 11: Chip CPU 3D bac-xanh + dong ho toc do 3 mau (SVG Tiny 1.1)
 //  - Kim dong ho K1 (mui ten huong tam vien tuong phan) + Vach ngan N3 doi mau (khong cham tron)
 //  - 12 bang mau C1..C12 (Mac dinh C2: Trang su tinh khoi)
@@ -25,7 +26,7 @@
 // 1. VUNG LUU RIENG C:\private\e0a1d4c5\ (XOA APP TU MAT -> CAI LAI BUOC DO MOI!)
 // ============================================================================
 static TInt  gLang = 0;            // 0 = English, 1 = Vietnamese, 2 = Indonesia
-static TInt  gDefK = 45;           // Muc K on dinh da do hoac nguoi dung dat (8..52)
+static TInt  gDefK = 61;           // Muc K on dinh da do hoac nguoi dung dat (8..62)
 static TInt  gFontLvl = 2;         // 0..8 -> Co chu so 10..18 (Mac dinh 2 = 12)
 static TBool gFontBold = EFalse;   // Mac dinh Tat in dam chu
 static TBool gKeepDvfsMax = ETrue; // Mac dinh Bat giu xung toi da lien tuc
@@ -33,7 +34,7 @@ static TInt  gTheme = 1;           // 0..11 -> C1..C12 (Mac dinh 1 = C2 Trang su
 static TInt  gLayout = 0;          // 0 = L5 (Mac dinh), 1 = L4, 2 = L1
 
 static TInt  gCalibDone = 0;       // 0 = lan dau chua do, 1 = da do xong
-static TInt  gCalibMaxK = 46;
+static TInt  gCalibMaxK = 62;
 static TInt  gCalibCeilK = 999;
 
 static const TInt KMaxCustomSaved = 16;
@@ -66,7 +67,7 @@ static void SaveSettings()
     if (f.Replace(fs, KUiCfgPath, EFileWrite) == KErrNone)
         {
         TBuf8<72> b;
-        b.Format(_L8("%d %d %d %d %d %d %d 68\r\n"),
+        b.Format(_L8("%d %d %d %d %d %d %d 69\r\n"),
                  gLang, gDefK, gFontLvl, gKeepDvfsMax ? 1 : 0, gTheme, gLayout, gFontBold ? 1 : 0);
         f.Write(b);
         f.Flush();
@@ -78,7 +79,7 @@ static void SaveSettings()
 static void LoadSettings()
     {
     gLang = 0;
-    gDefK = 45;
+    gDefK = 61;
     gFontLvl = 2;        // Co chu 12
     gFontBold = EFalse;  // In dam: Tat
     gKeepDvfsMax = ETrue;// Giu xung toi da: Bat
@@ -100,7 +101,7 @@ static void LoadSettings()
                 {
                 if (l >= 0 && l <= 2) gLang = l;
                 lx.SkipSpace();
-                if (lx.Val(k) == KErrNone && k >= 1 && k <= 52) gDefK = k;
+                if (lx.Val(k) == KErrNone && k >= 1 && k <= 65) gDefK = k;
                 lx.SkipSpace();
                 const TBool hasFl = (lx.Val(fl) == KErrNone);
                 lx.SkipSpace();
@@ -138,18 +139,18 @@ static void LoadSettings()
 static void LoadCalibState()
     {
     gCalibDone = 0;
-    gCalibMaxK = 46;
+    gCalibMaxK = 62;
     gCalibCeilK = 999;
     RFs fs;
     if (fs.Connect() != KErrNone) return;
     RFile f;
     if (f.Open(fs, KCalibCfgPath, EFileRead) == KErrNone)
         {
-        TBuf8<64> b;
+        TBuf8<96> b;
         if (f.Read(b) == KErrNone)
             {
             TLex8 lx(b);
-            TInt done = 0, good = 46, ceilK = 999, tryK = 0, recK = 45;
+            TInt done = 0, good = 62, ceilK = 999, tryK = 0, recK = 61;
             lx.SkipSpace(); lx.Val(done);
             lx.SkipSpace(); lx.Val(good);
             lx.SkipSpace(); lx.Val(ceilK);
@@ -212,7 +213,7 @@ static void LoadCustomKList()
                 if (lx.Eos()) break;
                 TInt v = 0;
                 if (lx.Val(v) != KErrNone) break;
-                if (v >= 1 && v <= 52 && !IsSavedCustomK(v) && gCustomCount < KMaxCustomSaved)
+                if (v >= 1 && v <= 65 && !IsSavedCustomK(v) && gCustomCount < KMaxCustomSaved)
                     gCustomK[gCustomCount++] = v;
                 }
             }
@@ -223,7 +224,7 @@ static void LoadCustomKList()
 
 static void AddCustomK(TInt aK)
     {
-    if (aK < 1 || aK > 52) return;
+    if (aK < 1 || aK > 65) return;
     if (IsSavedCustomK(aK)) return;
     if (gCustomCount >= KMaxCustomSaved)
         {
@@ -687,20 +688,20 @@ static TBool IsMaxStableThreshold(TInt aK)
 
 static TBool IsHighRestartRisk(TInt aK)
     {
-    return (aK > MaxStableK());
+    return (aK > MaxStableK() || aK > 62);
     }
 
 static TRgb LevelCol(TInt aK)
     {
-    if (aK > MaxStableK()) return COL_RED;
+    if (IsHighRestartRisk(aK)) return COL_RED;
     if (aK == gDefK || IsMaxStableThreshold(aK)) return COL_GREEN;
     return COL_BLUE;
     }
 
 static TInt LevelTagId(TInt aK, TBool aIsCustom)
     {
-    if (aK > MaxStableK())
-        return (aK >= 47) ? S_TG_TURBO : S_TG_FORCE;
+    if (IsHighRestartRisk(aK))
+        return (aK >= 64) ? S_TG_TURBO : S_TG_FORCE;
     if (IsMaxStableThreshold(aK)) return S_TG_CEIL_OK;
     if (aK == gDefK) return S_TG_REC;
     if (aK > gDefK) return S_TG_SAFE;
@@ -1329,6 +1330,12 @@ static void DrawAaSemiArc(CBitmapContext& aGc, TInt aCx, TInt aCy, TInt aRadiusP
 static TInt GaugeAngleForK(TInt aGaugeK)
     {
     if (aGaugeK <= 0) return 18;
+    if (aGaugeK > 62)
+        {
+        TInt u = 154 + (aGaugeK - 63) * 10;
+        if (u > 176) u = 176;
+        return u;
+        }
     const TInt maxSt = MaxStableK();
     if (aGaugeK <= maxSt)
         {
@@ -1337,7 +1344,7 @@ static TInt GaugeAngleForK(TInt aGaugeK)
         if (u > 78) u = 78;
         return u;
         }
-    if (aGaugeK == maxSt + 1 && aGaugeK < 47)
+    if (aGaugeK == maxSt + 1 && aGaugeK < 62)
         return 116;
     TInt u = 152 + (aGaugeK - maxSt - 1) * 6;
     if (u > 176) u = 176;
@@ -1919,7 +1926,7 @@ void CE72OcMainView::ConstructL(const TRect& aRect)
     ResetMarqueeAndDetail();
 
     iCalStep = 0;
-    iCalTotal = 14;
+    iCalTotal = 16;
     iCalTestingK = 0;
     iCalTestingMhz = StockMhzUi();
     iCalBestPassMhz = StockMhzUi();
@@ -1932,8 +1939,10 @@ void CE72OcMainView::ConstructL(const TRect& aRect)
     iResMhz = StockMhzUi();
     iResMeasMhz = StockMhzUi();
     iResStockMhz = StockMhzUi();
-    iResMaxPassK = 46;
+    iResMaxPassK = 62;
     iResCeilK = 999;
+    iResMaxRamMhz = E72OcEngine::UnitMaxRamMhz();
+    E72OcEngine::GetProfileTelemetry(0, iResTel);
     iPErr = 0;
     iDErr = 0;
     iBlockSet = EFalse;
@@ -1955,7 +1964,12 @@ void CE72OcMainView::ConstructL(const TRect& aRect)
         // Ap dung ngay Muc on dinh nen dung (toi da - 1) sau khoi phuc de thoat app la giu xung luon!
         TFastApplyResult applyRes;
         const TInt safeFloor = (gDefK > 16) ? (gDefK - 2) : 8;
-        E72OcEngine::ApplyClockFast(gDefK, gKeepDvfsMax, safeFloor, applyRes);
+        E72OcEngine::ApplyClockFast(gDefK, ETrue, safeFloor, applyRes);
+        if (applyRes.iAppliedK > 0)
+            {
+            gKeepDvfsMax = ETrue;
+            SaveSettings();
+            }
         RefreshLiveState();
 
         RebuildClockItems(gDefK);
@@ -1966,6 +1980,8 @@ void CE72OcMainView::ConstructL(const TRect& aRect)
         iResStockMhz = recov.iStockMhz;
         iResMaxPassK = recov.iMaxPassedK;
         iResCeilK = recov.iCeilingK;
+        iResMaxRamMhz = recov.iMaxRamMhz;
+        iResTel = (applyRes.iAppliedK > 0) ? applyRes.iTel : recov.iTel;
         iScr = EScrResult;
         }
     else
@@ -2008,6 +2024,8 @@ void CE72OcMainView::SizeChanged()
 void CE72OcMainView::RefreshLiveState()
     {
     E72OcEngine::QueryLiveState(iLive);
+    if (iLive.iSupported)
+        gKeepDvfsMax = iLive.iDvfsMaxOn;
     }
 
 void CE72OcMainView::OnForeground()
@@ -2032,22 +2050,22 @@ void CE72OcMainView::RebuildClockItems(TInt aSelectK)
 
     TInt ks[KMaxClockItems];
     TInt kn = 0;
-    const TInt base = (gDefK < 8) ? 8 : ((gDefK > 50) ? 50 : gDefK);
-    static const TInt KRelOffsets[] = { -12, -8, -4, -2, -1, 0, 1, 2, 4, 6, 8 };
+    const TInt base = (gDefK < 8) ? 8 : ((gDefK > 61) ? 61 : gDefK);
+    static const TInt KRelOffsets[] = { -12, -8, -4, -2, -1, 0, 1, 2, 4, 6 };
     for (TInt i = 0; i < (TInt)(sizeof(KRelOffsets) / sizeof(KRelOffsets[0])); ++i)
         {
         const TInt cand = base + KRelOffsets[i];
-        if (cand >= 8 && cand <= 50 && kn < KMaxClockItems - 2)
+        if (cand >= 8 && cand <= 65 && kn < KMaxClockItems - 2)
             ks[kn++] = cand;
         }
-    static const TInt KAnchors[] = { 36, 40, 42, 44, 45, 46, 47, 48, 49, 50 };
+    static const TInt KAnchors[] = { 36, 40, 44, 46, 47, 50, 52, 54, 56, 58, 60, 61, 62, 63, 64, 65 };
     for (TInt i = 0; i < (TInt)(sizeof(KAnchors) / sizeof(KAnchors[0])); ++i)
         {
         const TInt a = KAnchors[i];
-        if (a >= base - 6 && a <= 50 && kn < KMaxClockItems - 2)
+        if ((a >= 46 || a >= base - 6) && a <= 65 && kn < KMaxClockItems - 2)
             ks[kn++] = a;
         }
-    if (gDefK >= 1 && gDefK <= 52 && kn < KMaxClockItems - 2)
+    if (gDefK >= 1 && gDefK <= 65 && kn < KMaxClockItems - 2)
         ks[kn++] = gDefK;
     for (TInt i = 0; i < gCustomCount && kn < KMaxClockItems - 2; ++i)
         ks[kn++] = gCustomK[i];
@@ -2219,7 +2237,7 @@ TKeyResponse CE72OcMainView::OfferKeyEventL(const TKeyEvent& aKeyEvent, TEventCo
             else
                 {
                 TInt nv = iCustomVal * 10 + dg;
-                if (nv > 52) nv = (dg == 0) ? 52 : dg;
+                if (nv > 65) nv = (dg == 0) ? 65 : dg;
                 if (nv < 1) nv = 1;
                 iCustomVal = nv;
                 }
@@ -2230,18 +2248,18 @@ TKeyResponse CE72OcMainView::OfferKeyEventL(const TKeyEvent& aKeyEvent, TEventCo
             {
             case EStdKeyLeftArrow:
                 iCustomTyping = EFalse;
-                if (iCustomVal > 1) --iCustomVal; else iCustomVal = 52;
+                if (iCustomVal > 1) --iCustomVal; else iCustomVal = 65;
                 DrawNow();
                 return EKeyWasConsumed;
             case EStdKeyRightArrow:
                 iCustomTyping = EFalse;
-                if (iCustomVal < 52) ++iCustomVal; else iCustomVal = 1;
+                if (iCustomVal < 65) ++iCustomVal; else iCustomVal = 1;
                 DrawNow();
                 return EKeyWasConsumed;
             case EStdKeyUpArrow:
                 iCustomTyping = EFalse;
                 iCustomVal += 5;
-                if (iCustomVal > 52) iCustomVal = 52;
+                if (iCustomVal > 65) iCustomVal = 65;
                 DrawNow();
                 return EKeyWasConsumed;
             case EStdKeyDownArrow:
@@ -2447,6 +2465,14 @@ void CE72OcMainView::ExecutePopupChoiceL()
 
 void CE72OcMainView::ToggleDvfsMaxL()
     {
+    // Cac muc 2x (K>=47, >=802 MHz) buoc phai giu xung toi da: khong cho tat de tranh sap nguon!
+    if (iLive.iActive && iLive.iK >= 47)
+        {
+        gKeepDvfsMax = ETrue;
+        iToast.Copy(Tr(S_A_DVFS_LOCK2X));
+        DrawNow();
+        return;
+        }
     gKeepDvfsMax = !gKeepDvfsMax;
     SaveSettings();
     if (iLive.iSupported)
@@ -2527,7 +2553,7 @@ void CE72OcMainView::HandleSelectL()
             {
             TInt k = iCustomVal;
             if (k < 1) k = 1;
-            if (k > 52) k = 52;
+            if (k > 65) k = 65;
             AddCustomK(k);
             RebuildClockItems(k);
             GoScreen(EScrClock);
@@ -2620,7 +2646,10 @@ void CE72OcMainView::RunFastApplyL(TInt aK)
 
     TFastApplyResult res;
     const TInt safeFloor = (aK > gDefK) ? gDefK : ((gDefK > 36) ? 36 : 8);
-    E72OcEngine::ApplyClockFast(aK, gKeepDvfsMax, safeFloor, res);
+    // Ep xung bat ky muc K nao cung tu dong Bat Giu xung toi da (nhung khong khoa cung!)
+    E72OcEngine::ApplyClockFast(aK, ETrue, safeFloor, res);
+    gKeepDvfsMax = (res.iAppliedK > 0) ? ETrue : EFalse;
+    SaveSettings();
 
     RefreshLiveState();
     iPErr = res.iPatcherErr;
@@ -2629,6 +2658,8 @@ void CE72OcMainView::RunFastApplyL(TInt aK)
     iResMhz = res.iAppliedMhz;
     iResMeasMhz = res.iMeasuredMhz;
     iResStockMhz = iLive.iStockMhz;
+    iResTel = res.iTel;
+    iResMaxRamMhz = res.iTel.iMaxRamMhz;
     if (res.iState == EFastOk) iResKind = EResOk;
     else if (res.iState == EFastDropped) iResKind = EResDrop;
     else if (res.iState == EFastUnstable) iResKind = EResUnstable;
@@ -2652,6 +2683,12 @@ void CE72OcMainView::RunFastResetL()
 
     TFastApplyResult res;
     E72OcEngine::ResetToStock(res);
+    // Khoi phuc goc -> tu dong Tat Giu xung toi da cho dung trang thai may zin!
+    if (res.iState == EFastResetOk)
+        {
+        gKeepDvfsMax = EFalse;
+        SaveSettings();
+        }
     RefreshLiveState();
 
     iPErr = res.iPatcherErr;
@@ -2660,6 +2697,8 @@ void CE72OcMainView::RunFastResetL()
     iResMhz = iLive.iStockMhz;
     iResMeasMhz = iLive.iStockMhz;
     iResStockMhz = iLive.iStockMhz;
+    iResTel = res.iTel;
+    iResMaxRamMhz = res.iTel.iMaxRamMhz;
     iResKind = (res.iState == EFastResetOk) ? EResResetOk : EResFail;
 
     iScr = EScrResult;
@@ -2709,7 +2748,7 @@ void CE72OcMainView::OnCalibProgress(TInt aStep, TInt aTotal, TInt aK, TInt aMhz
 void CE72OcMainView::RunAutoCalibL()
     {
     iCalStep = 1;
-    iCalTotal = 14;
+    iCalTotal = 16;
     iCalTestingK = 0;
     iCalTestingMhz = StockMhzUi();
     iCalBestPassMhz = StockMhzUi();
@@ -2723,8 +2762,10 @@ void CE72OcMainView::RunAutoCalibL()
     User::After(40000);
 
     TCalibResult cal;
-    E72OcEngine::RunCalibration(CalibProgressBridge, this, gKeepDvfsMax, cal);
+    E72OcEngine::RunCalibration(CalibProgressBridge, this, ETrue, cal);
     LoadCalibState();
+    if (cal.iSuccess && cal.iRecommendedK > 0)
+        gKeepDvfsMax = ETrue;
     RefreshLiveState();
 
     iPErr = cal.iPatcherErr;
@@ -2738,10 +2779,12 @@ void CE72OcMainView::RunAutoCalibL()
         iResKind = EResCalibOk;
         iResK = cal.iRecommendedK;
         iResMhz = cal.iRecommendedMhz;
-        iResMeasMhz = cal.iRecommendedMhz;
+        iResMeasMhz = cal.iTel.iMeasuredCpuMhz;
         iResStockMhz = cal.iStockMhz;
         iResMaxPassK = cal.iMaxPassedK;
         iResCeilK = cal.iCeilingK;
+        iResMaxRamMhz = cal.iMaxRamMhz;
+        iResTel = cal.iTel;
         }
     else
         {
@@ -3265,7 +3308,12 @@ void CE72OcMainView::DrawCalibrating(CBitmapContext& aGc, const TRect& aR) const
     const TInt pct = (iCalTotal > 0) ? ((iCalStep * 100) / iCalTotal) : 10;
 
     iTmpA.Format(_L("%d"), iCalTestingMhz);
-    if (iCalTestingK == 0)
+    if (iCalTestingK < 0)
+        {
+        iTmpB.Copy(Tr(S_CAL_TRY_FMT));
+        iTmpC.Copy(_L("RAM"));
+        }
+    else if (iCalTestingK == 0)
         {
         iTmpB.Copy(Tr(S_CAL_MEAS_STK));
         iTmpC.Zero();
@@ -3317,7 +3365,7 @@ void CE72OcMainView::DrawCalibrating(CBitmapContext& aGc, const TRect& aR) const
         DrawUniformDot(aGc, row.iTl.iX + 11, ry + rowH / 2, isCur ? COL_AMBER : COL_GREEN);
 
         TBuf<28> lbl;
-        if (iCalHistK[idx] > 0) lbl.Format(_L("%d MHz"), iCalHistMhz[idx]);
+        if (iCalHistK[idx] < 0) lbl.Format(_L("RAM %d MHz"), iCalHistMhz[idx]);
         else lbl.Format(_L("%d MHz"), iCalHistMhz[idx]);
         const TInt rRes = DrawRightValue(aGc, fs, row, Tr(isCur ? S_CAL_TRY_FMT : S_CAL_PASS),
                                          isCur ? EToneAmber : EToneGreen, isCur);
@@ -3385,8 +3433,16 @@ void CE72OcMainView::DrawMain(CBitmapContext& aGc, const TRect& aR, TBool aOverl
         case 1: footNote.Set(Tr(S_MN_N1)); footTone = EToneBlue; break;
         case 2: footNote.Set(Tr(S_MN_N2)); footTone = EToneAmber; break;
         case 3:
-            footNote.Set(Tr(gKeepDvfsMax ? S_MS_DVFS_ON : S_MS_DVFS_OFF));
-            footTone = gKeepDvfsMax ? EToneGreen : EToneBlue;
+            if (iLive.iActive && iLive.iK >= 47)
+                {
+                footNote.Set(Tr(S_A_DVFS_LOCK2X));
+                footTone = EToneGreen;
+                }
+            else
+                {
+                footNote.Set(Tr(gKeepDvfsMax ? S_MS_DVFS_ON : S_MS_DVFS_OFF));
+                footTone = gKeepDvfsMax ? EToneGreen : EToneBlue;
+                }
             break;
         case 4: footNote.Set(Tr(S_MN_N4)); footTone = EToneBlue; break;
         case 5: footNote.Set(Tr(S_MN_N5)); footTone = EToneBlue; break;
@@ -3472,7 +3528,8 @@ void CE72OcMainView::DrawMain(CBitmapContext& aGc, const TRect& aR, TBool aOverl
             iTmpC.Format(_L(" %d / %d"), iSelMain + 1, (TInt)KMainItems);
             iTmpA.Append(iTmpC);
             }
-        const TPtrC skLeft = (iSelMain == 3) ? Tr(S_SK_TOGGLE) : Tr(S_SK_SELECT);
+        const TBool dvfsLocked = (iSelMain == 3 && iLive.iActive && iLive.iK >= 47);
+        const TPtrC skLeft = (iSelMain == 3) ? (dvfsLocked ? TPtrC() : Tr(S_SK_TOGGLE)) : Tr(S_SK_SELECT);
         DrawHeader(aGc, aR, Tr(S_APPNAME), iTmpA, hasToast);
         DrawSoftkeys(aGc, aR, skLeft, Tr(S_SK_EXIT), ETrue);
         }
@@ -3672,10 +3729,10 @@ void CE72OcMainView::DrawClock(CBitmapContext& aGc, const TRect& aR) const
         const TInt refK = (iLive.iActive && iLive.iK > 0) ? iLive.iK : gDefK;
         iTmpA.Format(_L("%d"), MhzOf(refK));
         if (gLayout == 1)
-            DrawTopStripL4(aGc, gaugeBox, iTmpA, _L("K=1 \x2013 K=52"), TPtrC(), EToneBlue,
+            DrawTopStripL4(aGc, gaugeBox, iTmpA, _L("K=1 \x2013 K=65"), TPtrC(), EToneBlue,
                            Tr(S_CLK_CUSTOM_SUB), Tr(S_CLK_CUSTOM), EToneBlue, refK);
         else
-            DrawGaugePanel(aGc, gaugeBox, iTmpA, _L("K=1 \x2013 K=52"), TPtrC(), EToneBlue,
+            DrawGaugePanel(aGc, gaugeBox, iTmpA, _L("K=1 \x2013 K=65"), TPtrC(), EToneBlue,
                            Tr(S_CLK_CUSTOM_SUB), Tr(S_CLK_CUSTOM), EToneBlue, refK);
         }
     else if (selIt.iKind == EClkResetStock)
@@ -3752,7 +3809,7 @@ void CE72OcMainView::DrawClock(CBitmapContext& aGc, const TRect& aR) const
         if (it.iKind == EClkCustomInput)
             {
             DrawUniformDot(aGc, dotCx, dotCy, COL_BLUE);
-            const TInt rRes = DrawRightValue(aGc, fs, row, _L("1 \x2013 52"), EToneBlue, sel);
+            const TInt rRes = DrawRightValue(aGc, fs, row, _L("1 \x2013 65"), EToneBlue, sel);
             PutTextMarquee(aGc, fn, TRect(row.iTl.iX + 22, ys, row.iBr.iX - rRes, ys + rowH),
                            Tr(S_CLK_CUSTOM), sel ? RgbHex(Th().iSelTxt) : COL_TEXT, sel, listInner);
             }
@@ -3787,7 +3844,7 @@ void CE72OcMainView::DrawClock(CBitmapContext& aGc, const TRect& aR) const
                 }
 
             TBuf<24> mhzLbl;
-            mhzLbl.Format(_L("%d MHz"), MhzOf(k));
+            mhzLbl.Format((k == 62) ? _L("%d MHz+") : _L("%d MHz"), MhzOf(k));
             const TInt rRes = DrawRightValue(aGc, fs, row, rTag, rTone, sel);
             const TRgb lCol = warnRow ? COL_RED : (sel ? RgbHex(Th().iSelTxt) : COL_TEXT);
             PutTextMarquee(aGc, fn, TRect(row.iTl.iX + 22, ys, row.iBr.iX - rRes, ys + rowH),
@@ -3861,16 +3918,22 @@ void CE72OcMainView::DrawCustomKScreen(CBitmapContext& aGc, const TRect& aR) con
 
     PutTextEllip(aGc, fs, TRect(lx, ry, vx, ry + rowH), Tr(S_CK_CPU), COL_SUB, CGraphicsContext::ELeft);
     TBuf<16> mhzPart, pctPart;
-    mhzPart.Format(_L("%d MHz"), MhzOf(k));
+    mhzPart.Format((k == 62) ? _L("%d MHz+") : _L("%d MHz"), MhzOf(k));
     pctPart.Format(_L("+%d%%"), PctOf(k));
     DrawSep2Text(aGc, fn, TRect(vx, ry, vr, ry + rowH), mhzPart, lc, pctPart, lc,
                  RgbHex(Th().iSep1), CGraphicsContext::ERight, 4);
     ry += rowH;
     FillRect(aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
 
-    PutTextEllip(aGc, fs, TRect(lx, ry, vx, ry + rowH), Tr(S_CK_STOCK), COL_SUB, CGraphicsContext::ELeft);
-    iTmpB.Format(_L("%d MHz"), iLive.iStockMhz);
-    PutTextEllip(aGc, fn, TRect(vx, ry, vr, ry + rowH), iTmpB, COL_AMBER, CGraphicsContext::ERight);
+    TOcTelemetry cTel;
+    E72OcEngine::GetProfileTelemetry(k, cTel);
+    PutTextEllip(aGc, fs, TRect(lx, ry, vx, ry + rowH), Tr(S_T_RAM), COL_SUB, CGraphicsContext::ELeft);
+    if (cTel.iRamMhz > cTel.iStockRamMhz)
+        iTmpB.Format(_L("%d \x2192 %d MHz"), cTel.iStockRamMhz, cTel.iRamMhz);
+    else
+        iTmpB.Format(_L("%d MHz"), cTel.iRamMhz);
+    PutTextEllip(aGc, fn, TRect(vx, ry, vr, ry + rowH), iTmpB,
+                 (cTel.iRamMhz > cTel.iStockRamMhz) ? COL_GREEN : COL_AMBER, CGraphicsContext::ERight);
     ry += rowH;
     FillRect(aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
 
@@ -4099,7 +4162,8 @@ TInt CE72OcMainView::DrawResultSummaryCard(CBitmapContext* aGc, TInt aX, TInt aY
     const CFont* fs = gFs;
     const TInt rowH = fn->HeightInPixels() + 6;
     const TBool isCal = (iResKind == EResCalibOk || iResKind == EResCalibRecovered);
-    const TInt cardH = 3 * rowH + 8;
+    const TInt numRows = isCal ? 4 : 3;
+    const TInt cardH = numRows * rowH + 8;
 
     if (aGc && aY + cardH > aClip.iTl.iY && aY < aClip.iBr.iY)
         {
@@ -4110,7 +4174,7 @@ TInt CE72OcMainView::DrawResultSummaryCard(CBitmapContext* aGc, TInt aX, TInt aY
 
         if (isCal)
             {
-            // Hang 1: Muc on dinh nen dung | 789 MHz | K=45 (vach ngan doi mau!)
+            // Hang 1: Muc on dinh nen dung | 998 MHz | K=61
             TBuf<16> m1, k1;
             m1.Format(_L("%d MHz"), iResMhz);
             k1.Format(_L("K=%d"), iResK);
@@ -4122,9 +4186,9 @@ TInt CE72OcMainView::DrawResultSummaryCard(CBitmapContext* aGc, TInt aX, TInt aY
             ry += rowH;
             FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
 
-            // Hang 2: Muc toi da van on dinh | 794 MHz | K=46 (vach ngan doi mau!)
+            // Hang 2: Muc toi da van on dinh | 998 MHz+ | K=62
             TBuf<16> m2, k2;
-            m2.Format(_L("%d MHz"), MhzOf(iResMaxPassK));
+            m2.Format((iResMaxPassK == 62) ? _L("%d MHz+") : _L("%d MHz"), MhzOf(iResMaxPassK));
             k2.Format(_L("K=%d"), iResMaxPassK);
             const TInt rw2 = MeasureSep2Width(fn, m2, k2, 4) + 6;
             const TInt sp2 = vr - rw2;
@@ -4134,7 +4198,32 @@ TInt CE72OcMainView::DrawResultSummaryCard(CBitmapContext* aGc, TInt aX, TInt aY
             ry += rowH;
             FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
 
-            // Hang 3: Xung goc cua may | 597 MHz
+            // Hang 3: Tran RAM LPDDR1 | 415 MHz | +38%
+            const TInt stRam = (iResTel.iStockRamMhz > 0) ? iResTel.iStockRamMhz : 300;
+            const TInt mxRam = (iResMaxRamMhz > 0) ? iResMaxRamMhz : stRam;
+            const TInt rPct = (mxRam > stRam) ? (((mxRam - stRam) * 100) / stRam) : 0;
+            TBuf<16> rm1, rm2;
+            rm1.Format(_L("%d MHz"), mxRam);
+            if (rPct > 0)
+                {
+                rm2.Format(_L("+%d%%"), rPct);
+                const TInt rwR = MeasureSep2Width(fn, rm1, rm2, 4) + 6;
+                const TInt spR = vr - rwR;
+                PutTextEllip(*aGc, fs, TRect(lx, ry, spR, ry + rowH), Tr(S_T_RAM_MAX), COL_SUB, CGraphicsContext::ELeft);
+                DrawSep2Text(*aGc, fn, TRect(spR, ry, vr, ry + rowH), rm1, COL_GREEN, rm2, COL_GREEN,
+                             RgbHex(Th().iSep1), CGraphicsContext::ERight, 4);
+                }
+            else
+                {
+                const TInt rwR = fn->TextWidthInPixels(rm1) + 8;
+                const TInt spR = vr - rwR;
+                PutTextEllip(*aGc, fs, TRect(lx, ry, spR, ry + rowH), Tr(S_T_RAM_MAX), COL_SUB, CGraphicsContext::ELeft);
+                PutTextEllip(*aGc, fn, TRect(spR, ry, vr, ry + rowH), rm1, COL_AMBER, CGraphicsContext::ERight);
+                }
+            ry += rowH;
+            FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+
+            // Hang 4: Xung goc cua may | 597 MHz
             TBuf<16> m3;
             m3.Format(_L("%d MHz"), iResStockMhz);
             const TInt rw3 = fn->TextWidthInPixels(m3) + 8;
@@ -4144,7 +4233,7 @@ TInt CE72OcMainView::DrawResultSummaryCard(CBitmapContext* aGc, TInt aX, TInt aY
             }
         else
             {
-            const TInt vx = aX + (aW * 50) / 100;
+            const TInt vx = aX + (aW * 48) / 100;
             PutTextEllip(*aGc, fs, TRect(lx, ry, vx, ry + rowH), Tr(S_R_MEASURED), COL_SUB, CGraphicsContext::ELeft);
             iTmpC.Format(_L("%d MHz"), iResMeasMhz);
             PutTextEllip(*aGc, fn, TRect(vx, ry, vr, ry + rowH), iTmpC, COL_GREEN, CGraphicsContext::ERight);
@@ -4158,10 +4247,141 @@ TInt CE72OcMainView::DrawResultSummaryCard(CBitmapContext* aGc, TInt aX, TInt aY
             FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
 
             PutTextEllip(*aGc, fs, TRect(lx, ry, vx, ry + rowH), Tr(S_R_LBL_HOLD), COL_SUB, CGraphicsContext::ELeft);
-            PutTextEllip(*aGc, fn, TRect(vx, ry, vr, ry + rowH),
-                         Tr(gKeepDvfsMax ? S_R_VAL_ON : S_R_VAL_AUTO),
+            const TInt hStr = (iResTel.iDvfsLocked2x && gKeepDvfsMax) ? S_T_LOCK_2X : (gKeepDvfsMax ? S_R_VAL_ON : S_R_VAL_AUTO);
+            PutTextEllip(*aGc, fn, TRect(vx, ry, vr, ry + rowH), Tr(hStr),
                          gKeepDvfsMax ? COL_GREEN : COL_BLUE, CGraphicsContext::ERight);
             }
+        }
+    return cardH;
+    }
+
+// Bang doi chieu day du 7 thong so phan cung: Goc -> Sau ap dung (dong bo 100% giao dien cu!)
+TInt CE72OcMainView::DrawTelemetryCard(CBitmapContext* aGc, TInt aX, TInt aY, TInt aW, const TRect& aClip,
+                                       const TOcTelemetry& aTel, TBool aIsReset) const
+    {
+    const CFont* fn = gFn;
+    const CFont* fs = gFs;
+    const TInt rowH = fn->HeightInPixels() + 5;
+    const TInt cardH = 7 * rowH + 8;
+
+    if (aGc && aY + cardH > aClip.iTl.iY && aY < aClip.iBr.iY)
+        {
+        FillSmoothRR(*aGc, TRect(aX, aY, aX + aW, aY + cardH), RgbHex(Th().iRightCard), 255, RgbHex(Th().iRightBrd), 240, 7);
+        const TInt lx = aX + 9;
+        const TInt vr = aX + aW - 9;
+        TInt ry = aY + 4;
+
+        // 1. Xung CPU: 597 -> 998 MHz | 2x
+        {
+        TBuf<24> v1; TBuf<8> v2;
+        if (!aIsReset && aTel.iCpuMhz != aTel.iStockCpuMhz)
+            v1.Format(_L("%d\x2192%d MHz"), aTel.iStockCpuMhz, aTel.iCpuMhz);
+        else
+            v1.Format(_L("%d MHz"), aTel.iCpuMhz);
+        v2.Copy(aTel.iIs2x ? _L("2x") : _L("1x"));
+        const TInt rw = MeasureSep2Width(fs, v1, v2, 4) + 6;
+        const TRgb col = (aTel.iCpuMhz > 999) ? COL_RED : ((aTel.iCpuMhz > aTel.iStockCpuMhz) ? COL_GREEN : COL_AMBER);
+        PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_CPU), COL_SUB, CGraphicsContext::ELeft);
+        DrawSep2Text(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), v1, col, v2, aTel.iIs2x ? COL_BLUE : COL_SUB,
+                     RgbHex(Th().iSep1), CGraphicsContext::ERight, 4);
+        ry += rowH;
+        FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+        }
+
+        // 2. Xung RAM LPDDR1: 300 -> 415 MHz | +38%
+        {
+        TBuf<24> v1; TBuf<10> v2;
+        const TBool boosted = (!aIsReset && aTel.iRamMhz > aTel.iStockRamMhz);
+        if (boosted)
+            {
+            const TInt rp = ((aTel.iRamMhz - aTel.iStockRamMhz) * 100) / (aTel.iStockRamMhz > 0 ? aTel.iStockRamMhz : 300);
+            v1.Format(_L("%d\x2192%d MHz"), aTel.iStockRamMhz, aTel.iRamMhz);
+            v2.Format(_L("+%d%%"), rp);
+            const TInt rw = MeasureSep2Width(fs, v1, v2, 4) + 6;
+            PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_RAM), COL_SUB, CGraphicsContext::ELeft);
+            DrawSep2Text(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), v1, COL_GREEN, v2, COL_GREEN,
+                         RgbHex(Th().iSep1), CGraphicsContext::ERight, 4);
+            }
+        else
+            {
+            v1.Format(_L("%d MHz"), aTel.iRamMhz);
+            const TInt rw = fs->TextWidthInPixels(v1) + 8;
+            PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_RAM), COL_SUB, CGraphicsContext::ELeft);
+            PutTextEllip(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), v1, COL_AMBER, CGraphicsContext::ERight);
+            }
+        ry += rowH;
+        FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+        }
+
+        // 3. Do tre RAM SDRC: Mac dinh / Toi uu JEDEC / Toi uu toi da
+        {
+        const TInt tId = (aTel.iRamTimingTier >= 2) ? S_T_TIM_2 : ((aTel.iRamTimingTier == 1) ? S_T_TIM_1 : S_T_TIM_0);
+        const TRgb col = (aTel.iRamTimingTier >= 2) ? COL_GREEN : ((aTel.iRamTimingTier == 1) ? COL_BLUE : COL_AMBER);
+        const TInt rw = fs->TextWidthInPixels(Tr(tId)) + 8;
+        PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_TIMING), COL_SUB, CGraphicsContext::ELeft);
+        PutTextEllip(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), Tr(tId), col, CGraphicsContext::ERight);
+        ry += rowH;
+        FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+        }
+
+        // 4. Dien ap loi VCore: 1188 -> 1350 mV
+        {
+        TBuf<24> v1;
+        const TBool boosted = (!aIsReset && aTel.iVCoreMv != aTel.iStockVCoreMv);
+        if (boosted) v1.Format(_L("%d\x2192%d mV"), aTel.iStockVCoreMv, aTel.iVCoreMv);
+        else v1.Format(_L("%d mV"), aTel.iVCoreMv);
+        const TInt rw = fs->TextWidthInPixels(v1) + 8;
+        PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_VCORE), COL_SUB, CGraphicsContext::ELeft);
+        PutTextEllip(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), v1, boosted ? COL_BLUE : COL_AMBER, CGraphicsContext::ERight);
+        ry += rowH;
+        FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+        }
+
+        // 5. Bus he thong L3 (Domain A): 149 -> 250 MHz
+        {
+        TBuf<24> v1;
+        const TBool changed = (!aIsReset && aTel.iDomAMhz != aTel.iStockDomAMhz);
+        if (changed) v1.Format(_L("%d\x2192%d MHz"), aTel.iStockDomAMhz, aTel.iDomAMhz);
+        else v1.Format(_L("%d MHz"), aTel.iDomAMhz);
+        const TInt rw = fs->TextWidthInPixels(v1) + 8;
+        const TRgb col = (aTel.iDomAMhz > 250) ? COL_RED : (changed ? COL_GREEN : COL_AMBER);
+        PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_BUS_L3), COL_SUB, CGraphicsContext::ELeft);
+        PutTextEllip(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), v1, col, CGraphicsContext::ERight);
+        ry += rowH;
+        FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+        }
+
+        // 6. Bus ngoai vi DomB: 75 -> 83 MHz | /12
+        {
+        TBuf<24> v1; TBuf<8> v2;
+        if (!aIsReset && aTel.iDomBMhz != aTel.iStockDomBMhz)
+            v1.Format(_L("%d\x2192%d MHz"), aTel.iStockDomBMhz, aTel.iDomBMhz);
+        else
+            v1.Format(_L("%d MHz"), aTel.iDomBMhz);
+        v2.Format(_L("/%d"), aTel.iDomBDiv);
+        const TInt rw = MeasureSep2Width(fs, v1, v2, 4) + 6;
+        PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_BUS_B), COL_SUB, CGraphicsContext::ELeft);
+        DrawSep2Text(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), v1,
+                     (aTel.iDomBDiv == 12) ? COL_GREEN : COL_AMBER, v2, COL_BLUE,
+                     RgbHex(Th().iSep2), CGraphicsContext::ERight, 4);
+        ry += rowH;
+        FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+        }
+
+        // 7. Xung man hinh DISPC: 150 -> 138 MHz | /3 (hoac 150 -> 204 MHz | /2)
+        {
+        TBuf<24> v1; TBuf<8> v2;
+        if (!aIsReset && (aTel.iDispcMhz != aTel.iStockDispcMhz || aTel.iDispcDiv != 2))
+            v1.Format(_L("%d\x2192%d MHz"), aTel.iStockDispcMhz, aTel.iDispcMhz);
+        else
+            v1.Format(_L("%d MHz"), aTel.iDispcMhz);
+        v2.Format(_L("/%d"), aTel.iDispcDiv);
+        const TInt rw = MeasureSep2Width(fs, v1, v2, 4) + 6;
+        PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_T_DISPC), COL_SUB, CGraphicsContext::ELeft);
+        DrawSep2Text(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), v1,
+                     (aTel.iDispcDiv == 3) ? COL_GREEN : COL_BLUE, v2, COL_BLUE,
+                     RgbHex(Th().iSep1), CGraphicsContext::ERight, 4);
+        }
         }
     return cardH;
     }
@@ -4176,9 +4396,13 @@ TInt CE72OcMainView::BuildBlocks(TBlock* aOut, TInt aMax) const
             const TInt k = iDetailK;
             const TBool risky = IsHighRestartRisk(k);
             const TInt colIdx = risky ? 5 : ((k == gDefK || IsMaxStableThreshold(k)) ? 3 : 2);
-            iTmpA.Format(_L("%d MHz|K=%d|+%d%%"), MhzOf(k), k, PctOf(k));
+            iTmpA.Format((k == 62) ? _L("%d MHz+|K=%d|+%d%%") : _L("%d MHz|K=%d|+%d%%"), MhzOf(k), k, PctOf(k));
             n = PushB(aOut, n, aMax, 4, iTmpA, colIdx);
-            if (risky)
+            if (k == 62)
+                n = PushB(aOut, n, aMax, 5, Tr(S_DET_MAX_BUS), 2);
+            if (k > 62)
+                n = PushB(aOut, n, aMax, 5, Tr(S_DET_WARN_RED), 5);
+            else if (risky)
                 n = PushB(aOut, n, aMax, 5, Tr(S_DET_WARN_REB), 5);
             else if (IsMaxStableThreshold(k))
                 n = PushB(aOut, n, aMax, 5, Tr(S_DET_CEIL_OK), 3);
@@ -4186,6 +4410,8 @@ TInt CE72OcMainView::BuildBlocks(TBlock* aOut, TInt aMax) const
                 n = PushB(aOut, n, aMax, 5, Tr(S_DET_REC_D), 3);
             else
                 n = PushB(aOut, n, aMax, 1, Tr(S_DET_LOW_D), 0);
+            n = PushB(aOut, n, aMax, 0, Tr(S_T_HDR_DELTA), 2);
+            n = PushB(aOut, n, aMax, 11, TPtrC(), 0);
             n = PushB(aOut, n, aMax, 0, Tr(S_PRE_H), 2);
             n = PushB(aOut, n, aMax, 9, Tr(S_MS_DVFS_ON), 3);
             n = PushB(aOut, n, aMax, 9, Tr(S_MS_DVFS_OFF), 2);
@@ -4226,10 +4452,16 @@ TInt CE72OcMainView::BuildBlocks(TBlock* aOut, TInt aMax) const
         case EScrResult:
             if (iResKind == EResOk)
                 {
-                iTmpA.Format(_L("%d MHz|K=%d|+%d%%"), iResMhz, iResK, PctOf(iResK));
-                n = PushB(aOut, n, aMax, 4, iTmpA, 3);
-                n = PushB(aOut, n, aMax, 8, TPtrC(), 3);
+                const TInt heroCol = (iResK > 62) ? 5 : 3;
+                iTmpA.Format((iResK == 62) ? _L("%d MHz+|K=%d|+%d%%") : _L("%d MHz|K=%d|+%d%%"), iResMhz, iResK, PctOf(iResK));
+                n = PushB(aOut, n, aMax, 4, iTmpA, heroCol);
+                if (iResK > 62)
+                    n = PushB(aOut, n, aMax, 5, Tr(S_DET_WARN_RED), 5);
+                else
+                    n = PushB(aOut, n, aMax, 8, TPtrC(), 3);
                 n = PushB(aOut, n, aMax, 6, TPtrC(), 0);
+                n = PushB(aOut, n, aMax, 0, Tr(S_T_HDR_DELTA), 2);
+                n = PushB(aOut, n, aMax, 10, TPtrC(), 0);
                 }
             else if (iResKind == EResDrop)
                 {
@@ -4237,21 +4469,26 @@ TInt CE72OcMainView::BuildBlocks(TBlock* aOut, TInt aMax) const
                 n = PushB(aOut, n, aMax, 4, iTmpA, 4);
                 n = PushB(aOut, n, aMax, 5, Tr(S_R_DROP_TOP), 4);
                 n = PushB(aOut, n, aMax, 6, TPtrC(), 0);
+                n = PushB(aOut, n, aMax, 0, Tr(S_T_HDR_DELTA), 2);
+                n = PushB(aOut, n, aMax, 10, TPtrC(), 0);
                 }
             else if (iResKind == EResResetOk)
                 {
                 iTmpA.Format(_L("%d MHz"), iResStockMhz);
                 n = PushB(aOut, n, aMax, 4, iTmpA, 2);
                 n = PushB(aOut, n, aMax, 5, Tr(S_R_RESET_TOP), 3);
+                n = PushB(aOut, n, aMax, 0, Tr(S_T_HDR_STOCK), 2);
+                n = PushB(aOut, n, aMax, 10, TPtrC(), 1);
                 n = PushB(aOut, n, aMax, 1, Tr(S_R_RESET_MSG), 0);
                 }
             else if (iResKind == EResCalibOk || iResKind == EResCalibRecovered)
                 {
-                // Yeu cau #3: Thanh 3 o N3 (XXX MHz | K=XX | +XX%) + 2 dong can giua + bang 3 hang moi!
                 iTmpA.Format(_L("%d MHz|K=%d|+%d%%"), iResMhz, iResK, PctOf(iResK));
                 n = PushB(aOut, n, aMax, 4, iTmpA, 3);
                 n = PushB(aOut, n, aMax, 7, TPtrC(), 3);
                 n = PushB(aOut, n, aMax, 6, TPtrC(), 0);
+                n = PushB(aOut, n, aMax, 0, Tr(S_T_HDR_DELTA), 2);
+                n = PushB(aOut, n, aMax, 10, TPtrC(), 0);
                 n = PushB(aOut, n, aMax, 2, Tr(S_R_CAL_MSG), 1);
                 }
             else if (iResKind == EResUnstable)
@@ -4327,6 +4564,16 @@ TInt CE72OcMainView::DrawBlocks(CBitmapContext& aGc, const TRect& aView, const T
                 if (dotY + 4 > aView.iTl.iY && dotY - 4 < aView.iBr.iY)
                     DrawUniformDot(aGc, x + 5, dotY, ColOf(b.iCol));
                 y += WrapText(&aGc, fn, b.iText, x + 15, y, w - 15, lh, COL_TEXT, aView) + 4;
+                }
+                break;
+            case 10:
+                y += DrawTelemetryCard(&aGc, x, y, w, aView, iResTel, (b.iCol != 0)) + 5;
+                break;
+            case 11:
+                {
+                TOcTelemetry dTel;
+                E72OcEngine::GetProfileTelemetry(iDetailK, dTel);
+                y += DrawTelemetryCard(&aGc, x, y, w, aView, dTel, EFalse) + 5;
                 }
                 break;
             default:

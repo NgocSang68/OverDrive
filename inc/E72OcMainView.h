@@ -1,4 +1,5 @@
-// OverDrive v68 (Version 2.6.68):
+// OverDrive v69 (Version 2.6.69):
+//  - 2x CPU up to 998 MHz + VCore up to 1350 mV + 415 MHz LPDDR Turbo + J9C1/J9C2 + A0/70/A4 + DISPC/3
 //  - Icon 11: Chip CPU 3D bac-xanh + dong ho toc do 3 mau (SVG Tiny 1.1)
 //  - Kim dong ho K1 (mui ten huong tam vien tuong phan) + Vach ngan N3 doi mau (khong cham tron)
 //  - 12 bang mau C1..C12 (Mac dinh C2: Trang su tinh khoi)
@@ -124,6 +125,8 @@ private:
     void DrawPageScreen(CBitmapContext& aGc, const TRect& aR) const;
 
     TInt DrawResultSummaryCard(CBitmapContext* aGc, TInt aX, TInt aY, TInt aW, const TRect& aClip) const;
+    TInt DrawTelemetryCard(CBitmapContext* aGc, TInt aX, TInt aY, TInt aW, const TRect& aClip,
+                           const TOcTelemetry& aTel, TBool aIsReset) const;
     TInt DrawBlocks(CBitmapContext& aGc, const TRect& aView, const TBlock* aB, TInt aN) const;
     TInt BuildBlocks(TBlock* aOut, TInt aMax) const;
 
@@ -208,6 +211,8 @@ private:
     TInt iResStockMhz;
     TInt iResMaxPassK;
     TInt iResCeilK;
+    TInt iResMaxRamMhz;
+    TOcTelemetry iResTel;
     TInt iPErr;
     TInt iDErr;
 

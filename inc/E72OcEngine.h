@@ -85,6 +85,36 @@ enum TFastState
     EFastResetOk = 4      // Restored 100% to fresh-boot stock state (597 MHz, 0 shadow patches)
     };
 
+// v69: Full hardware delta telemetry (Stock vs Applied across CPU, LPDDR1 RAM, VCore, L3/DomB, DISPC, DVFS)
+struct TOcTelemetry
+    {
+    TInt  iStockCpuMhz;
+    TInt  iCpuMhz;
+    TInt  iMeasuredCpuMhz;
+    TBool iIs2x;
+
+    TInt  iStockRamMhz;
+    TInt  iRamMhz;
+    TInt  iMaxRamMhz;      // Unit's verified max stable LPDDR1 RAM clock (e.g. 392 / 407 / 415 MHz)
+    TInt  iRamTimingTier;  // 0 = Stock, 1 = JEDEC+ (J9C1+A0+RFR), 2 = Max (J9C2+A0+NoPwd+RFR)
+
+    TInt  iStockVCoreMv;
+    TInt  iVCoreMv;
+
+    TInt  iStockDomAMhz;
+    TInt  iDomAMhz;
+    TInt  iStockDomBMhz;
+    TInt  iDomBMhz;
+    TInt  iDomBDiv;
+
+    TInt  iStockDispcMhz;
+    TInt  iDispcMhz;
+    TInt  iDispcDiv;
+
+    TBool iDvfsMaxOn;
+    TBool iDvfsLocked2x;
+    };
+
 struct TFastApplyResult
     {
     TInt iState;          // TFastState
@@ -95,10 +125,12 @@ struct TFastApplyResult
     TBool iDvfsMaxOn;
     TInt iPatcherErr;
     TInt iDvfsErr;
+    TOcTelemetry iTel;
     };
 
 // v45: First-run calibration result & progress callback
 // Progress callback is ONLY invoked between levels while PLL0 is 100% locked & stable!
+// v69: aTestingK >= 0 = CPU step (K); aTestingK < 0 = LPDDR1 RAM bus step (-PLL3_M)!
 typedef void (*TCalibProgressFn)(TInt aStep, TInt aTotalSteps, TInt aTestingK, TInt aTestingMhz, TAny* aPtr);
 
 struct TCalibResult
@@ -109,18 +141,22 @@ struct TCalibResult
     TInt  iMaxPassedK;    // Highest K that passed speed + ALU + RAM verification
     TInt  iRecommendedK;  // Optimal safe default K for this unit (with safety margin)
     TInt  iRecommendedMhz;
-    TInt  iCeilingK;      // First K that failed/rebooted (999 if passed up to 48)
+    TInt  iCeilingK;      // First K that failed/rebooted (999 if passed up to 62)
+    TInt  iMaxRamMhz;     // Highest stable LPDDR1 RAM bus clock for this unit (300..415 MHz)
     TInt  iPatcherErr;
     TInt  iDvfsErr;
+    TOcTelemetry iTel;
     };
 
 class E72OcEngine
     {
 public:
-    // --- v46 Fast User-Mode Operations (N=5 800-832 MHz Turbo, multi-retry lock, per-unit stock Reset) ---
+    // --- v69 Fast User-Mode Operations (2x CPU up to 1037M, independent LPDDR1 RAM up to 415M, full telemetry) ---
     static TInt StockMhz();
     static TInt MhzForK(TInt aK);
     static TInt PctForK(TInt aK);
+    static TInt UnitMaxRamMhz();
+    static void GetProfileTelemetry(TInt aK, TOcTelemetry& aOut);
     static void QueryLiveState(TLiveClockState& aOut);
     static void ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallbackK, TFastApplyResult& aOut);
     static void ResetToStock(TFastApplyResult& aOut);

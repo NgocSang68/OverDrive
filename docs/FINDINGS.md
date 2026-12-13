@@ -1,6 +1,8 @@
 # Kết quả đo và phân tích
 
-Tất cả số liệu lấy từ log thật trên Nokia E72 (RM-530, firmware 091.004). Số tuyệt đối (597 → 785 MHz) lấy
+> **Cập nhật quan trọng (v69 — Universal 2-Phase):** Tài liệu bên dưới ghi lại lịch sử đo đạc của thời kỳ `v30–v68` (`1x`, `597 → 785 MHz`). Trong **`v69`**, nhiều kết luận cũ bên dưới (*"VCore không chỉnh được"*, *"Miền A là xung SDRAM"*, *"trần 795–800 MHz"*, *"nâng RAM chỉ thêm 5–10%"*) **đã bị bác bỏ và phá vỡ trên phần cứng thật**: CPU đạt **`998,4 MHz` (`2x`)**, `VCore` điều khiển trực tiếp qua Gazoo CBUS (`1350 mV`), RAM LPDDR1 chạy độc lập trên `PLL3` (`0xC6032664`) lên **`415 MHz` (`222 MiB/s READ`, `+60%`, trễ `150–162 ns`)**, và máy từng kẹt `K=34` cũng lên thẳng `998 MHz`. Xem chi tiết bản mới nhất tại **[V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md)**.
+
+Tất cả số liệu bên dưới lấy từ log thật giai đoạn `v30–v68` trên Nokia E72 (RM-530, firmware 091.004). Số tuyệt đối (597 → 785 MHz) lấy
 từ công thức PLL và đã được xác nhận bằng bộ đếm chu kỳ PMU; tỷ lệ phần trăm là số đo thật.
 
 ## 1. Bằng chứng ép xung là thật

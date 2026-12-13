@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# OverDrive v68 (Version 2.6.68) - Bo cuc L5/L4/L1, 12 mau (C2 mac dinh), Kim K1, Vach ngan N3, Co chu 12 thuong
+# OverDrive v69 (Version 2.6.69) - 2x 998MHz + 415MHz LPDDR Turbo, L5/L4/L1, 12 mau, Kim K1, Vach ngan N3
 import os, sys
 
 T = []  # (ID, en, vi, id)
@@ -53,12 +53,12 @@ S('M_DEV',       'Developer tools', 'Công cụ nâng cao', 'Alat pengembang')
 
 # ---- Ghi chu ngan gon o hop day khung trai ----
 S('MN_N0',       'Apply saved stable level', 'Áp dụng ngay mức ổn định', 'Terapkan level stabil')
-S('MN_N1',       'Choose K=8 to K=52', 'Chọn mức xung K=8 – K=52', 'Pilih level K=8 – K=52')
+S('MN_N1',       'Choose K=8 to K=65', 'Chọn mức xung K=8 – K=65', 'Pilih level K=8 – K=65')
 S('MN_N2',       'Return to factory clock', 'Khôi phục về xung gốc', 'Kembali ke kecepatan asli')
 S('MN_N4',       'Auto-find stable level', 'Tự động dò mức ổn định', 'Cari otomatis batas stabil')
 S('MN_N5',       'Layout, color, font & language', 'Bố cục, màu, cỡ chữ & ngôn ngữ', 'Tata letak, warna & bahasa')
 S('MN_N6',       'Usage tips & notes', 'Cách dùng & lưu ý quan trọng', 'Cara pakai & catatan')
-S('MN_N7',       'OverDrive 2.6 Build v68', 'OverDrive 2.6 Bản v68', 'OverDrive 2.6 Build v68')
+S('MN_N7',       'OverDrive 2.6 Build v69', 'OverDrive 2.6 Bản v69', 'OverDrive 2.6 Build v69')
 S('MN_N8',       'Hardware diagnostics', 'Kiểm tra phần cứng', 'Diagnostik perangkat')
 
 # ---- Cai dat Giao dien trong suot truc tiep: Bo cuc + 12 Mau + Co chu so + In dam + Ngon ngu ----
@@ -119,13 +119,15 @@ S('CAL_STEP_FMT','Step', 'Bước', 'Langkah')
 S('CAL_PROG_FMT','Progress', 'Tiến độ', 'Progres')
 S('CAL_MEAS_STK','Measuring stock', 'Đang đo xung gốc', 'Ukur asli')
 S('CAL_TRY_FMT', 'Testing', 'Đang thử', 'Menguji')
+S('CAL_TRY_RAM', 'Testing RAM', 'Đang thử RAM', 'Uji RAM')
+S('CAL_RAM_TAG', 'RAM LPDDR1', 'RAM LPDDR1', 'RAM LPDDR1')
 S('CAL_PASS',    'Passed', 'Đạt', 'Lulus')
 S('CAL_BEST_FMT','Passed', 'Đạt', 'Lulus')
 S('CAL_WAIT_N',  'Please wait, do not press keys', 'Vui lòng chờ, không bấm phím', 'Harap tunggu, jangan tekan tombol')
 
 # ---- Man hinh Chon muc xung (ghi K=XX, cham tron dong deu, khong RAM) ----
 S('CLK_CUSTOM',     'Custom K', 'Nhập K tuỳ chọn', 'Input K kustom')
-S('CLK_CUSTOM_SUB', 'Up to 832 MHz', 'Tối đa 832 MHz', 'Hingga 832 MHz')
+S('CLK_CUSTOM_SUB', 'Up to 1037 MHz', 'Tối đa 1037 MHz', 'Hingga 1037 MHz')
 S('CLK_RESET_FMT',  'Reset to stock', 'Về xung gốc', 'Ke kecepatan asli')
 S('CLK_RESET_SUB',  'Factory clock', 'Mặc định của máy', 'Standar pabrik')
 
@@ -137,9 +139,9 @@ S('TG_TURBO',   'High Restart Risk', 'Dễ khởi động lại', 'Mudah restart
 S('TG_FORCE',   'Above Stable', 'Vượt mức ổn định', 'Di atas batas')
 S('TG_SAVED',   'Saved K', 'K đã lưu', 'K tersimpan')
 
-S('DET_CUSTOM_D','Enter any K from 1 to 52, up to 832 MHz',
-                 'Nhập mức K bất kỳ từ 1 đến 52, tối đa 832 MHz',
-                 'Masukkan K dari 1 sampai 52, maks 832 MHz')
+S('DET_CUSTOM_D','Enter any K from 1 to 65, up to 1037 MHz',
+                 'Nhập mức K bất kỳ từ 1 đến 65, tối đa 1037 MHz',
+                 'Masukkan K dari 1 sampai 65, maks 1037 MHz')
 S('DET_RESET_D', 'Restores factory clock immediately',
                  'Khôi phục ngay về xung mặc định của máy',
                  'Kembalikan kecepatan asli seketika')
@@ -155,9 +157,15 @@ S('DET_LOW_D',   'Cooler and saves battery',
 S('DET_WARN_REB','WARNING: Above stable limit — may freeze or restart!',
                  'CẢNH BÁO: Vượt mức ổn định — dễ đơ hoặc khởi động lại!',
                  'PERINGATAN: Di atas batas — mudah hang atau restart!')
+S('DET_MAX_BUS', 'Peak 2x Turbo: 998 MHz CPU + 415 MHz LPDDR1 RAM & tuned timings',
+                 'Chế độ 2x tối đa: CPU 998 MHz + Xung RAM LPDDR1 415 MHz & timing tối ưu',
+                 'Mode 2x puncak: CPU 998 MHz + Clock RAM LPDDR1 415 MHz & timing optimal')
+S('DET_WARN_RED','EXTREME LEVEL: Above 998 MHz — screen may flicker or phone may restart!',
+                 'MỨC VƯỢT TRẦN: Trên 998 MHz — màn hình có thể nháy hoặc máy tự khởi động lại!',
+                 'LEVEL EKSTREM: Di atas 998 MHz — layar bisa berkedip atau ponsel restart!')
 
-# ---- Man hinh Nhap K tuy chon (khong RAM, khong cham tron) ----
-S('CK_TITLE',   'Custom K  1 – 52', 'Nhập K tuỳ chọn  1 – 52', 'Input K Kustom  1 – 52')
+# ---- Man hinh Nhap K tuy chon ----
+S('CK_TITLE',   'Custom K  1 – 65', 'Nhập K tuỳ chọn  1 – 65', 'Input K Kustom  1 – 65')
 S('CK_CPU',     'CPU Clock', 'Tốc độ xung', 'Kecepatan CPU')
 S('CK_STOCK',   'Stock Clock', 'Xung gốc của máy', 'Kecepatan asli')
 S('CK_STATUS',  'Stability', 'Độ ổn định', 'Stabilitas')
@@ -184,6 +192,7 @@ S('A_DEFSET',   'Default saved', 'Đã lưu mặc định', 'Default disimpan')
 S('A_K_DELETED','Deleted saved K', 'Đã xoá mức K', 'K dihapus')
 S('A_DVFS_ON',  'Hold Max: ON', 'Giữ tối đa: Bật', 'Tahan Maks: ON')
 S('A_DVFS_OFF', 'Hold Max: OFF', 'Giữ tối đa: Tắt', 'Tahan Maks: OFF')
+S('A_DVFS_LOCK2X','Hold Max required above 800 MHz', 'Mức trên 800 MHz luôn cần Giữ đỉnh', 'Tahan Maks wajib di atas 800 MHz')
 S('A_TH_SET',   'Display saved', 'Đã lưu giao diện', 'Tampilan disimpan')
 
 # ---- Man hinh Dang ap dung / Reset ----
@@ -202,6 +211,20 @@ S('R_VAL_ON',     'ON',             'Bật',             'ON')
 S('R_VAL_AUTO',   'OFF',            'Tắt',             'OFF')
 S('R_LBL_OPT',    'Recommended stable', 'Mức ổn định nên dùng', 'Stabil disarankan')
 S('R_LBL_PEAK',   'Max still stable',   'Mức tối đa vẫn ổn định', 'Maks tetap stabil')
+S('T_HDR_DELTA',  'Changes: Stock → Applied', 'Thay đổi: Gốc → Sau áp dụng', 'Perubahan: Asli → Aktif')
+S('T_HDR_STOCK',  'Hardware State: Factory Stock', 'Thông số: Đã về mặc định gốc', 'Status: Standar Pabrik')
+S('T_CPU',        'CPU Clock',          'Xung CPU',             'Clock CPU')
+S('T_RAM',        'LPDDR1 RAM',         'Xung RAM LPDDR1',      'RAM LPDDR1')
+S('T_RAM_MAX',    'Max LPDDR1 RAM',     'Trần RAM LPDDR1',      'Maks RAM LPDDR1')
+S('T_TIMING',     'RAM Timing SDRC',    'Độ trễ RAM SDRC',      'Timing RAM SDRC')
+S('T_TIM_0',      'Stock',              'Mặc định',             'Standar')
+S('T_TIM_1',      'JEDEC Tuned',        'Tối ưu JEDEC',         'Optimal JEDEC')
+S('T_TIM_2',      'Max Tuned',          'Tối ưu tối đa',        'Optimal Maks')
+S('T_VCORE',      'Core Voltage',       'Điện áp lõi VCore',    'Tegangan VCore')
+S('T_BUS_L3',     'L3 System Bus',      'Bus hệ thống L3',      'Bus Sistem L3')
+S('T_BUS_B',      'Periph Bus DomB',    'Bus ngoại vi DomB',    'Bus Periferal')
+S('T_DISPC',      'Display Clock',      'Xung màn hình',        'Clock Layar')
+S('T_LOCK_2X',    'ON | 2x Lock',       'Bật | Khóa 2x',        'ON | Kunci 2x')
 S('R_DVFS_ON_N',  'ON: Clock always stays at your selected level.',
                   'Bật: Xung luôn luôn giữ ở mức đã chọn.',
                   'ON: Selalu tahan di level terpilih.')
@@ -283,10 +306,10 @@ S('GA0', 'Calibration data is stored inside private app storage — uninstalling
          'Data kalibrasi disimpan di ruang privat aplikasi — otomatis terhapus jika aplikasi di-uninstall.')
 
 # ---- Gioi thieu (EScrAbout) ----
-S('AB_VER', 'OverDrive 2.6  |  Build v68', 'OverDrive 2.6  |  Bản v68', 'OverDrive 2.6  |  Build v68')
-S('AB_TOP', 'Processor overclocking utility for Nokia E72 RM-530, up to 832 MHz.',
-            'Công cụ ép xung vi xử lý cho Nokia E72 RM-530, tối đa 832 MHz.',
-            'Utilitas Overclock prosesor untuk Nokia E72 RM-530, hingga 832 MHz.')
+S('AB_VER', 'OverDrive 2.6  |  Build v69', 'OverDrive 2.6  |  Bản v69', 'OverDrive 2.6  |  Build v69')
+S('AB_TOP', '2x CPU & LPDDR1 RAM overclocking utility for Nokia E72 RM-530.',
+            'Công cụ ép xung 2x CPU và Xung RAM LPDDR1 cho Nokia E72 RM-530.',
+            'Utilitas Overclock 2x CPU & Clock RAM LPDDR1 untuk Nokia E72 RM-530.')
 S('AB_P1',  'Author: Ngoc Sang — Vietnam.',
             'Tác giả: Ngọc Sang — Việt Nam.',
             'Pembuat: Ngoc Sang — Vietnam.')
@@ -294,11 +317,10 @@ S('AB_P2',  'Higher clocks increase heat and battery drain; reset to stock when 
             'Ép xung cao làm máy ấm và hao pin hơn; hãy khôi phục xung gốc khi không cần dùng.',
             'Kecepatan tinggi meningkatkan suhu & baterai; reset ke asli bila selesai.')
 
-# Verify zero '(', ')', 'RAM', and zero middot bullet '•' in all user-facing strings!
+# Verify zero '(', ')', and zero middot bullet '•' in all user-facing strings!
 for sid, en, vi, idn in T:
     for lang_s in (en, vi, idn):
         assert '(' not in lang_s and ')' not in lang_s, f"Parenthesis found in {sid}: {lang_s}"
-        assert 'RAM' not in lang_s.upper(), f"RAM found in {sid}: {lang_s}"
         assert '\u2022' not in lang_s, f"Middot bullet found in {sid}: {lang_s}"
 
 # ---- Nha phat trien ----

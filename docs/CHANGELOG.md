@@ -1,4 +1,4 @@
-# Lịch sử các bản (v1 → v68)
+# Lịch sử các bản (v1 → v69)
 
 Mã nguồn các bản cũ nằm trong thư mục `archive/`. Mỗi mục ghi: thay đổi, kết quả đo thật trên máy (nếu có)
 và lỗi gặp phải. Tên "E72Oc" là tên nội bộ từ thời dự án còn là bản thăm dò cho E72.
@@ -215,3 +215,22 @@ Thiết kế lại giao diện cho người dùng thường, đổi tên **OverD
   - Dựng mới toàn bộ giao diện tách đôi **`Mẫu B3-1`** (mặc định, kèm 6 phối màu `B3-1 → B3-6` trong mục *Màu & Ngôn ngữ*): khung trái vẽ đồng hồ vòng cung bán nguyệt 3 màu khử răng cưa `4x4` subpixel ôm con số MHz lớn + ô chú thích màu theo ngữ cảnh; khung phải gom thành 1 bảng trắng bo góc phẳng sạch.
   - Menu chính bên ngoài sử dụng huy hiệu **STT vuông bo góc `1..9`** căn tâm từng pixel; bên trong *Chọn mức xung*, *Đo lại mức ổn định* (cả màn chuẩn bị lẫn màn đang dò xung trực tiếp), *Màu & Ngôn ngữ* và *Hướng dẫn* dùng **chấm tròn `●` đồng đều 100%**.
   - Loại bỏ hoàn toàn dấu ngoặc đơn `( )`, loại bỏ toàn bộ thông tin RAM khỏi giao diện, và bỏ mục *Giữ xung tối đa* bị lặp lại trong màn *Màu & Ngôn ngữ*.
+
+---
+
+### v69 (Version 2.7.69 — Universal 2-Phase: `998.4 MHz` CPU + `415 MHz` LPDDR1 RAM)
+- **Đột phá kiến trúc phần cứng (`src/E72OcEngine.cpp`):**
+  - Mở khóa chế độ nhân đôi xung nội **`PLL0 2x` (`0xC60330B0` bit 10 `0x400`)** kết hợp vá 2 điểm đánh thức/ngủ OS-Idle trong `power_resources.dll` (`0x800AE064`, `0x800AE0F4`) và hạ bộ chia bus ngoại vi `Domain B` từ `/8 → /12` (`83,2 MHz` tại `998,4 MHz`).
+  - Mở khóa điều khiển trực tiếp điện áp lõi **`VCore`** trên IC nguồn Gazoo (`0x0D`) qua CBUS (`0x8009DA64` / `0x8009DB50`), tự nâng theo bậc `1250 → 1350,0 mV` (`DAC 20 → 12`, kẹp cứng chuẩn cold-boot an toàn của Nokia).
+  - Khám phá & ép xung độc lập **RAM LPDDR1 trên `PLL3` (`0xC6032664`)** từ `300 MHz → 407 MHz` (Daily `K=61`) và `415 MHz` (Gaming `K=62`, `+38,5%`), kết hợp tối ưu đủ 4 thanh ghi `SDRC`: `9C` (`J9C1 = 0xBA95C484`, `J9C2 = 0xBA55B484` kèm tự kiểm tra 256 KB & tự hạ fallback), `A0` (`0x00013330`), `A4` (`RFR` động), `70` (`0x00000351` vá Erratum `1.150`), và tự chuyển **`DISPC / 3`** (`0xC6033038`, `138 MHz <= 173 MHz` spec) ở `415 MHz` & các mức đỏ.
+  - Băng thông RAM đo thật trên máy E72 vọt lên **`222 MiB/s` READ (`+60%`)**, **`800–888 MiB/s` WRITE**, độ trễ giảm xuống **`150–162 ns`**.
+- **Thuật toán Đo Thông Minh 2 Pha (16 bước) & Giải cứu máy kẹt `K=34`:**
+  - **Pha 1 (11 bước thuần CPU, RAM giữ gốc `300 MHz`):** Nhảy qua hoàn toàn vùng tường VCO `1x` (`K=34..46`) để vào thẳng `2x` (`K=47..61`, `802..998 MHz`).
+  - **Pha 2 (5 bước thuần RAM LPDDR1 `PLL3`):** Dò trần `maxRamM` riêng cho từng máy (`353 → 415 MHz`) với breadcrumb tách biệt — nếu sập khi đo RAM, vẫn bảo toàn 100% mức CPU (`998 MHz`).
+  - **Kiểm chứng chéo thực tế:** Máy E72 thứ hai từng kẹt cứng ở `K=34 (742 MHz)` trên v68 đã đạt thẳng **`998 MHz`** mượt mà trên v69.
+- **Giao diện, An toàn & Telemetry (`src/E72OcMainView.cpp`, `inc/E72OcEngine.h`):**
+  - Thêm thẻ thông số **`TOcTelemetry` 7 dòng Gốc → Đã áp dụng** (CPU, RAM LPDDR1 + trần máy + tầng timing, VCore, L3/DomA, DomB, DISPC, DVFS) trên các màn Đo máy, Áp dụng, Khôi phục gốc và Chi tiết mức.
+  - **Khóa cứng `Giữ xung tối đa` = BẬT** ở mọi mức `2x` (`K >= 47`) để chống đơ/sập khi OS vào Idle; tự động BẬT khi ép xung `1x` (vẫn cho tắt/bật tự do) và tự động TẮT khi bấm **Khôi phục gốc**.
+  - Bổ sung **3 mức đỏ thực nghiệm** (`K=63..65`: `1005 / 1024 / 1037 MHz`, `DomA > 250 MHz`) cho người thích thử nghiệm trần phần cứng.
+  - `ResetToStock` hoàn nguyên theo đúng trình tự ngược toàn bộ `SDRC → PLL3 → DISPC → PLL0 1x → DomB /8 → VCore → tắt DVFS → 0 shadow patch`.
+- **Tài liệu & Công cụ nguồn mở:** Đính kèm trọn bộ source `tools/lab_probes/` (`E72_DeepHwProbe`, `E72_OcLab`, `re_scripts/`) và phân tích chi tiết tại `docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md`.

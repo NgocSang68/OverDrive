@@ -1,5 +1,7 @@
 # Tài liệu kỹ thuật
 
+> **Đính chính & mở rộng ở bản `v69`:** Phần dưới là tài liệu gốc của nhánh `v45–v68`. Từ **`v69`** đã xác minh lại 4 điểm phần cứng then chốt: (1) `0xC6032664` (`299,5 MHz`) là **`PLL3`** cấp xung độc lập cho **LPDDR1 SDRAM + `DISPC`** (còn `0xC6032644` `192 MHz` là `PLL2`); (2) **`Domain A` (`PLL0 / 4`) là bus L3/Interconnect** (ngưỡng nháy `250,0 MHz`), **KHÔNG phải xung RAM**; (3) **`VCore` chỉnh trực tiếp được** qua CBUS Gazoo `0x0D` (`0x8009DA64` / `0x8009DB50`, an toàn `1350 mV` `DAC=12`); (4) chế độ **`2x` (`0xC60330B0` bit 10 `0x400`)** + vá `0x800AE064`/`0x800AE0F4` + `DomB /12` + `SDRC (9C/A0/A4/70)` mở khóa **`998,4 MHz` CPU + `415 MHz` RAM**. Đọc đầy đủ tại **[V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md)**.
+
 Tài liệu này mô tả phần cứng, cơ chế vá và kiến trúc mã nguồn của OverDrive trên **Nokia E72-1,
 ROM RM-530, firmware 091.004, machine UID 0x20014DD0**. Mọi dữ kiện ở đây lấy từ việc đọc ROM
 (disassemble) và log đo trên máy thật; chỗ nào là suy luận thì có ghi rõ.

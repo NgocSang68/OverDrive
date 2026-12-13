@@ -1,150 +1,123 @@
-# OverDrive — Ép xung CPU trực tiếp cho Nokia E72 (Symbian S60 3rd Edition FP2)
+# OverDrive — Ép Xung 998.4 MHz CPU & 415 MHz RAM LPDDR1 Cho Nokia E72 (Symbian S60v3 FP2)
 
-**OverDrive** (`v68` / `Version 2.6.68`) nâng xung nhịp CPU của **Nokia E72** (`RM-530`, firmware `091.004`) ngay lúc máy đang chạy mà không cần sửa hay flash ROM.
+**OverDrive `v69` (Universal 2-Phase)** nâng hiệu năng **Nokia E72** (`RM-530`, firmware `091.004`) trực tiếp lúc đang chạy từ mặc định **`597 MHz` CPU / `300 MHz` RAM** lên tới **`998.4 MHz` CPU (`+67,1%`)** và **`415 MHz` RAM LPDDR1 (`+38,5%`, băng thông đọc `222 MiB/s`, `+60%`)** — **không cần flash ROM**, **0% nháy màn hình**, và **khôi phục 100% về gốc ngay trong app**.
 
-> English: see [README.md](README.md) · Tải bản cài mới nhất: [Releases (v68)](https://github.com/NgocSang68/OverDrive/releases/tag/v68)
+> English: see [README.md](README.md) · Phân tích kỹ thuật v69 & tổng kết sai lầm bản cũ: [docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md) · Bản cài sẵn: [`sis/OverDrive.sisx`](sis/OverDrive.sisx) / [`sis/OverDrive.sis`](sis/OverDrive.sis)
 
-Tác giả: **Ngọc Sang** (Việt Nam). Ý tưởng ban đầu và các bài học vá DVFS kế thừa từ [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT, dành cho N95 8GB / E90 dùng chip OMAP2420). Vì Nokia E72 dùng nền tảng **Nokia Rapido (`ARM1176JZF-S r0p4`)** hoàn toàn khác, toàn bộ địa chỉ thanh ghi, chữ ký ROM, bản vá kernel và số đo trong dự án này đều được dịch ngược và kiểm chứng độc lập trên máy E72 thật.
+Tác giả: **Ngọc Sang** (Việt Nam). Ý tưởng vá DVFS ban đầu kế thừa từ [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT, OMAP2420). Vì Nokia E72 dùng nền tảng **Nokia RapuYama / Rapido (`ARM1176JZF-S r0p4`, 65nm)** hoàn toàn khác, toàn bộ thanh ghi (`PLL0 2x`, `PLL3`, `PRCM`, `SDRC`, `Gazoo CBUS VCore`, `DISPC`), chữ ký ROM, mã máy kernel và số đo đều được dịch ngược và kiểm chứng trên **nhiều máy Nokia E72-1 vật lý thật**.
 
 ---
 
-## Ảnh chụp giao diện thực tế (v68 — Nguyên bản 1:1 320×240, Cỡ chữ 12)
+## Đột Phá Của Bản v69 (Universal 2-Phase) So Với v68
 
-![OverDrive v68 — Tổng hợp toàn bộ 25 màn hình & đủ 12 bảng màu](docs/images/OverDrive_v68_Tong_Hop_Giao_Dien.png)
+Ở bản `v68`, ứng dụng chạm trần cứng quanh `785–794 MHz` (`K=44..46`) trên máy khỏe, còn một số máy E72 khác (cùng `RM-530`, cùng fw `091.004`) lại kẹt cứng ngay ở **`742 MHz` (`K=34`)**. Sau khi dịch ngược sâu ROM gốc (`power_resources.dll`, `karap.dll`, `dvfs_hal.dll`, `d_display.ldd`) và chạy bộ công cụ đo phần cứng thật (`tools/lab_probes/`), chúng tôi chứng minh được: **bức tường `K=34..46` của v68 KHÔNG phải do lô chip yếu**, mà do v68 ép ở chế độ VCO `1x` với điện áp lõi bị khóa gốc (`1187.5 mV`) và bus ngoại vi `Domain B /8` bị đẩy sát trần `~100 MHz`.
+
+**Bằng chứng kiểm chứng trên 2 máy thật:** Một chiếc Nokia E72 khác trước đó bị kẹt cứng tại **`K=34 (742 MHz)`** trên bản `v68`, khi chuyển sang **`v69`** đã vọt thẳng lên **`998 MHz`** mượt mà ngang bằng máy chính!
+
+| Thành phần phần cứng | Gốc nhà máy (Stock) | OverDrive `v68` | OverDrive `v69` (Universal 2-Phase) |
+|---|---|---|---|
+| **Xung CPU (`PLL0`)** | `597,3 MHz` (`1x`, `N=8 M=140`) | `742–794 MHz` (`1x`, kẹt `K=34..46`) | **`998,4 MHz`** (`2x`, `N=8 M=117`, **`+67,1%`**, VCO chỉ chạy `499 MHz`!) |
+| **Các mức đỏ thực nghiệm** | — | `800–832 MHz` (`N=5` 1x) | **`1005 / 1024 / 1037 MHz`** (`K=63..65`, cảnh báo đỏ, `DomA > 250 MHz`) |
+| **Điện áp lõi (`VCore`, Gazoo `0x0D`)** | `1187,5 mV` (`DAC 25`) | Khóa cứng gốc (v68 tưởng không chỉnh được) | **`1250 → 1350,0 mV`** (`DAC 20 → 12`, kẹp cứng chuẩn cold-boot của Nokia) |
+| **Xung RAM LPDDR1 (`PLL3` `0xC6032664`)** | `300,0 MHz` (`N=4 M=39`) | Giữ nguyên `300 MHz` | **`407 MHz`** Hằng ngày (`K=61`) / **`415 MHz`** Chơi game (`K=62`, **`+38,5%`**), tự kẹp theo từng máy |
+| **Băng thông / Độ trễ RAM** | `135–145 MiB/s` / `~260–316 ns` | `153–155 MiB/s` | **`222 MiB/s` ĐỌC (`+60%`), `800–888 MiB/s` GHI, `150–162 ns`** |
+| **Timing `SDRC` & Vá lỗi phần cứng** | Gốc (`9C/A0/A4/70`) | Không can thiệp | **`J9C1`/`J9C2` + `A0Fix (0x13330)` + `RFR` động + `NoPwd (0x351)` (vá Erratum 1.150)** |
+| **Bus L3 (`Domain A = PLL0/4`)** | `149,3 MHz` | `186–198 MHz` | **`249,6 MHz`** (ngay sát trần nháy `250,0 MHz` — không cần đổi `/6`!) |
+| **Bus ngoại vi (`Domain B`)** | `74,7 MHz` (`/8`) | `93–99 MHz` (`/8`, sát ngưỡng sập) | **`83,2 MHz`** (`PLL0 / 12` ở `2x` — còn *nhẹ hơn* cả `K=34` của v68!) |
+| **Xung màn hình (`DISPC`)** | `150 MHz` (`PLL3 / 2`) | `150 MHz` (`/2`) | `204 MHz` (`/2` tại `407M`) · **`138 MHz`** (`/3` tại `415M` & `K=63..65`, chuẩn `<=173 MHz`) |
+| **Thuật toán đo máy (Calibration)** | 1 pha nối tiếp `1x` | Kẹt tại tường VCO `K=34..46` | **2 Pha 16 bước**: Pha 1 thuần CPU `2x` (RAM giữ gốc `300M`), Pha 2 đo RAM `PLL3` độc lập |
+| **Giữ xung tối đa (`DVFS`)** | Tự bật/tắt | Tự bật/tắt | **Tự BẬT** khi ép xung, **khóa cứng BẬT** ở `2x` (`K>=47`, chống đơ/sập), mở ở `1x`, **tự TẮT** khi về gốc |
+| **Bảng thông số chi tiết (Telemetry)** | Chỉ hiện MHz CPU | Chỉ hiện MHz CPU | **Thẻ 7 dòng Gốc → Đã áp dụng** (CPU, RAM LPDDR1 + trần máy + Timing, VCore, L3, DomB, DISPC, DVFS) |
+
+---
+
+## Ảnh Chụp Giao Diện & 12 Bảng Màu
+
+![OverDrive — Tổng hợp giao diện & 12 bảng màu](docs/images/OverDrive_v68_Tong_Hop_Giao_Dien.png)
 
 <details>
-<summary><b>Xem riêng đủ 12 bảng màu ở giao diện chính (C1–C12)</b></summary>
+<summary><b>Xem riêng đủ 12 bảng màu giao diện chính (C1–C12)</b></summary>
 
-![OverDrive v68 — Đủ 12 bảng màu giao diện chính C1-C12](docs/images/OverDrive_v68_12_Bang_Mau.png)
+![OverDrive — Đủ 12 bảng màu giao diện chính C1-C12](docs/images/OverDrive_v68_12_Bang_Mau.png)
 
 </details>
 
 ---
 
-## Điểm mới & khác biệt trọng tâm so với bản đầu tiên (v44 → v68)
+## Cách Cài & Sử Dụng
 
-Ở phiên bản đầu tiên, khi đưa vào sử dụng thực tế trên nhiều máy, phát hiện ra một điểm rất quan trọng: **cùng là Nokia E72 (`RM-530`) nhưng khác lô chip nên ngưỡng chịu xung ổn định của mỗi máy khác nhau** (ví dụ có máy chạy `K=44` vẫn mượt và ổn định, nhưng máy khác chỉ giữ ổn định được tới `K=33`). Vì vậy bản mới (`v68`) tập trung vào các cải tiến và sửa lỗi sau:
-
-- **Tự đo mức ổn định theo từng máy ngay từ lần đầu cài app:** Tự dò từng nấc tải thật để tìm trần chip riêng của máy bạn, chốt `Mức ổn định nên dùng = Mức tối đa vẫn ổn định − 1` (có thể đo lại bất cứ lúc nào).
-- **Thoát app vẫn giữ nguyên mức xung đã áp dụng.**
-- **Khôi phục về xung gốc (`597 MHz`) ngay trong app:** Khi không dùng nữa chỉ cần mở app bấm **Khôi phục gốc** — bản cũ trước đây bắt buộc phải khởi động lại máy.
-- **Giao diện mới hoàn toàn:** 3 bố cục (`L5` mặc định, `L4`, `L1`), 12 bảng màu sáng/tối (`C2` mặc định), đổi kích cỡ chữ theo số (`10–18`, mặc định `12`), bật/tắt in đậm (mặc định tắt) với bảng cài đặt nổi trong suốt xem trước trực tiếp; đổi biểu tượng ứng dụng mới.
-- **Chọn được cả các mức xung nhỏ hơn & tự nhập mức xung tùy chọn:** Không còn bị bó cứng ở vài mức cao `K=44..48` như bản đầu; chọn linh hoạt từ xung thấp hơn đến `Turbo N=5` (`800–832 MHz`), đánh dấu xanh rõ ràng **Ngưỡng ổn định** và chỉ báo đỏ khi vượt ngưỡng.
-- **Thời gian ép xung nhanh hơn rất nhiều & hết nhoè màn hình:** Giảm từ ~1 phút (bản cũ) xuống chỉ còn **vài giây (~1,5 giây)** và loại bỏ hoàn toàn hiện tượng nhoè/nháy màn hình lúc đang ép xung nhờ cơ chế khóa `PLL0` nguyên tử trong kernel + đồng bộ LCD.
-- **Lưu trữ sạch sẽ trong thư mục riêng (`C:\private\e0a1d4c5\`):** Gỡ app là tự xóa sạch cấu hình và dữ liệu đo, không để rác ở `C:\data\`.
-
----
-
-## Chế độ "Giữ xung tối đa" (không cần bật patch trong RomPatcher+) & Khuyến nghị sử dụng
-
-- **Tích hợp trực tiếp trong app:** Nếu muốn xung luôn được giữ cố định ở mức đã chọn, bạn **không cần chép hay bật file patch `.rmp` trong RomPatcher+** nữa — chỉ cần bật/tắt ngay mục **Giữ xung tối đa** trong OverDrive (mặc định đang **Bật**).
-- **Sự khác nhau giữa Bật và Tắt:**
-  - **Khi Bật:** Xung CPU luôn giữ ổn định ở đúng mức đã chọn (nhờ vá 2 điểm DVFS trực tiếp trong RAM).
-  - **Khi Tắt:** Lúc không dùng gì hoặc gặp tác vụ nhẹ, máy tự hạ về xung gốc; khi gặp tác vụ nặng sẽ tự tăng lên mức đã chọn. Tuy nhiên việc xung thay đổi lên xuống liên tục dễ làm máy load chậm hoặc khựng/lag ở thời điểm chuyển xung.
-- **Khuyến nghị dùng hằng ngày:** Nên để **luôn Bật** *Giữ xung tối đa* mỗi khi ép xung. **Lúc nào chơi game hoặc cần hiệu năng cao thì vào app ép xung (bật giữ xung tối đa); khi không dùng nữa chỉ cần mở app bấm Khôi phục gốc (`597 MHz`)** cho mát máy và bền pin/phần cứng.
-
----
-
-## Trạng thái hỗ trợ
-
-| Hạng mục | Tình trạng |
-|---|---|
-| Thiết bị mục tiêu | **Nokia E72-1 (`RM-530`, firmware `091.004`, Machine UID `0x20014DD0`)** |
-| Lõi khóa `PLL0` nguyên tử + Vá DVFS 2 điểm + Tự đo theo máy + Khôi phục gốc sạch | Đã kiểm chứng trên Nokia E72 thật & trình giả lập |
-| Giao diện v68 (`L5`/`L4`/`L1`, 12 màu, cỡ `10–18`, in đậm, 3 ngôn ngữ, Icon 11) | Hoàn thiện & đóng gói (`OverDrive.sis` / `.sisx`) |
-| Máy / firmware khác | **Không hỗ trợ** (địa chỉ ROM và cây xung khác). Không thử trên máy khác. |
-
----
-
-## Cách cài & sử dụng
-
-1. Máy Nokia E72 (`RM-530`, fw `091.004`) cần đã cài sẵn **RomPatcher+** (để có driver kernel `patcherShadow.ldd` / `RomPatcherPlus.Driver`). *Không cần bật thêm patch `Always_Max_CPU_Speed.rmp`.*
-2. Tải và cài **`OverDrive.sis`** (hoặc **`OverDrive.sisx`** tự ký) từ [Releases (v68)](https://github.com/NgocSang68/OverDrive/releases/tag/v68).
+1. Đảm bảo Nokia E72-1 (`RM-530`, firmware `091.004`) đã cài **RomPatcher+** (`patcherShadow.ldd` / `RomPatcherPlus.Driver`). *Không cần bật thêm patch `Always_Max_CPU_Speed.rmp`.*
+2. Cài **`sis/OverDrive.sisx`** (đã tự ký) hoặc **`sis/OverDrive.sis`** (chưa ký).
 3. Mở **OverDrive**:
-   - **Lần đầu mở:** Chọn ngôn ngữ → chạy **Đo tự động lần đầu**. Khi chạm trần chip máy có thể tự khởi động lại 1 lần (bình thường) — mở lại app là hoàn tất và áp dụng ngay mức an toàn `tối đa − 1`.
-   - **Dùng hằng ngày:** Chọn **Áp dụng nhanh** (hoặc **Chọn mức xung** → chọn mức có sẵn / nhập mức tùy chọn → **Áp dụng**), chỉ mất ~1,5 giây.
-4. Có thể **thoát app ngay** — mức xung vẫn được giữ nguyên. Khi không cần ép xung nữa, mở lại app bấm **Khôi phục gốc** để về `597 MHz` ngay lập tức mà không cần khởi động lại máy.
+   - **Lần đầu cài (hoặc nâng cấp từ v68):** Chạy **Đo tự động 2 Pha (16 bước)**:
+     - **Pha 1 (11 bước):** Đo thuần CPU (`597 → 700 → 802..998 MHz` ở chế độ `2x`), giữ RAM ở `300 MHz` gốc — nhảy qua hoàn toàn vùng kẹt `K=34..46` của bản cũ.
+     - **Pha 2 (5 bước):** Đo độc lập RAM LPDDR1 (`PLL3` `353 → 376 → 392 → 407 → 415 MHz`) để tìm trần `maxRamM` chuẩn của riêng máy bạn mà không bao giờ kéo tụt xung CPU.
+     - Nếu máy reboot khi chạm trần RAM ở Pha 2, chỉ cần mở lại app — v69 tự giữ nguyên mức CPU đã đạt (`998 MHz`) và tự hạ trần RAM xuống nấc sạch gần nhất!
+   - **Các mức khuyến nghị:**
+     - **`K=61` (`998 MHz`, `407 MHz` RAM, `J9C1`, `DISPC /2`):** Mức vàng dùng hằng ngày — cực mát, ổn định tuyệt đối.
+     - **`K=62` (`998 MHz+`, `415 MHz` RAM, `J9C2 + NoPwd`, `DISPC /3`):** Mức tối đa chơi game (`222 MiB/s` READ).
+     - **`K=63..65` (`1005 / 1024 / 1037 MHz`, màu đỏ):** 3 mức thực nghiệm vượt ngưỡng L3 `250 MHz` (có hiện tượng nháy màn hình; dành cho người thích thử nghiệm trần phần cứng).
+4. **Thoát app ngay sau khi áp dụng** — toàn bộ mức xung & timing vẫn giữ nguyên. Khi chơi game xong, mở lại OverDrive bấm **Khôi phục gốc** để trả sạch `SDRC → PLL3 → DISPC → PLL0 1x → DomB /8 → VCore → tắt DVFS` về nguyên bản `597 MHz / 300 MHz` (0 shadow patch còn sót, không cần khởi động lại máy).
 
 ---
 
-## An toàn
+## Cơ Chế An Toàn
 
-- **Không ghi vào bộ nhớ flash:** Mọi bản vá chỉ nằm trong shadow RAM và thanh ghi bay hơi. Khởi động lại máy hoặc tháo pin luôn trả về nguyên bản nhà sản xuất.
-- **Bảo vệ khi tự đo:** Trước mỗi nấc thử, app ghi và `Flush` cờ trạng thái xuống đĩa; nếu máy reboot ở mức vượt trần, lần mở lại sẽ tự nhận diện và khóa trần an toàn.
-- **Tự hạ khi trượt khóa PLL (`TryLockLevelNoLag`):** Đo lại tốc độ CPU thực sau khi khóa; nếu bị sập xung (~165 MHz), app tự động hạ lùi từng nấc (`K-1`, `K-2`…).
-- **Khôi phục gốc sạch:** Hạ êm `PLL0` từng bước `-2` về `597 MHz`, ghi trả nguyên vẹn byte ROM gốc ở `SetPll`, `dvfs_hal.dll`, `dvfs_interface.ldd` và gọi `FreeShadow` giải phóng sạch cả 3 trang shadow.
+- **Không ghi bộ nhớ flash:** Toàn bộ thay đổi chỉ nằm trong shadow RAM và thanh ghi bay hơi. Khởi động lại máy hoặc tháo pin luôn trả về 100% nguyên bản nhà máy.
+- **Khóa trần điện áp chuẩn nhà sản xuất:** `VCore` bị kẹp cứng tối đa `DAC = 12` (`1350,0 mV`) — đúng điện áp cold-boot gốc của Nokia trên IC nguồn Gazoo (`0x0D`).
+- **Tự hạ tầng timing RAM nếu có lỗi (`Apply2xProfile`):** Ngay sau khi siết thanh ghi `SDRC 0xC601009C`, app chạy `VerifyRamPatternFast(256 KB)`; nếu sai dù chỉ 1 bit, tự động hạ về `J9C1` hoặc `Stock`.
+- **Chống sập khi OS vào Idle ở `2x`:** Vá 2 điểm đánh thức/ngủ `2x` trong `power_resources.dll` (`0x800AE064`, `0x800AE0F4`) và khóa cứng **Giữ xung tối đa = BẬT** khi `K >= 47`.
+- **Hoàn nguyên đúng thứ tự ngược (`ResetToStock`):** Khôi phục lần lượt từng thanh ghi theo chiều an toàn ngược lại và kiểm tra `cleanRom` sạch 0 patch.
 - Tự chịu rủi ro khi sử dụng, không bảo hành (xem [LICENSE](LICENSE)).
 
 ---
 
-## Cách hoạt động (Dành cho người muốn tìm hiểu & học kỹ thuật)
+## Lộ Trình Học Kỹ Thuật, Công Cụ Đo & Port Sang Máy Khác (E5-00 / E52 / C5-00)
 
-1. **Cây xung Nokia Rapido (`PLL0`):** Thạch anh tham chiếu `38,4 MHz`. Thanh ghi `PLL0` (`0xC6032604`, điều khiển `0xC603260C`) chạy theo công thức `f = 38,4 MHz × M / (N + 1)`. Mức DVFS đỉnh gốc là `N=8, M=140` (`597,3 MHz`). Tăng `K` đặt `M = 140 + K` (vd `K=44` → `M=184` → `785,1 MHz`). Với các mức `Turbo N=5` (`K=47..52`), `PLL0` chuyển sang `N=5, M=125..130` (`800–832 MHz`) đồng thời đổi bộ chia miền B ở `0xC6033004` từ `/8` sang `/12` để giữ ngoại vi `< 100 MHz`.
-2. **Cầu nối vào Kernel (`patcherShadow.ldd` + `dvfs_interface.ldd`):** Mở kênh `RomPatcherPlus.Driver` (`ioctl 105 = WriteBytes`, `ioctl 100 = FreeShadow`) và mượn 1 trang shadow trên `dvfs_interface.ldd` (`DoControl(1)` tại `0x8011E138` kèm đoạn mã máy trợ giúp `128 byte` tại `0x8011E190`).
-3. **Khóa PLL nguyên tử & chống nhoè hình (`CFastKernelSession`):** Trước khi ghi `PLL0`, giao diện `Flush()` và chờ `40 ms` (> 1 khung quét LCD `32,88 ms`), sau đó trong kernel tắt toàn bộ ngắt `IRQ + FIQ` (`cpsid if`), kiểm tra `KPllReg` khớp trạng thái mong đợi, chạy liền mạch chuỗi strobe gốc của `ecust.dll` (`KPllReg` → `0x9480` → `0xD400` → `0xD480`), mở lại `CPSR` và chờ cờ khóa `[[0xC8004390] + 0x1F0] & 8`.
-4. **Vá hàm `SetPll` của hệ điều hành (`power_resources.dll`):** Dò động bằng chữ ký 4 từ tại `0x800ADEE8` và vá khối 8 từ để mỗi khi OS đặt mức đỉnh (`M == stockM`), chính hệ điều hành tự khóa vào `(targetN, targetM)` an toàn.
-5. **Vá DVFS 2 điểm (`dvfs_hal.dll`):** Vá đồng thời `QuantizePerf` (`0x8011A990`) và `GetMaxPolicyPerf` (`0x8011AB44`) thành `mov r0, #100; bx lr` — giữ `HasPerfChanged` bằng `0` để CPU luôn ổn định ở mức đỉnh mà không gọi lặp `PRM::ChangeResourceState`.
+Kho mã nguồn này đính kèm **trọn bộ mã nguồn các ứng dụng đo/thăm dò phần cứng thật và script dịch ngược ROM** để bất kỳ ai cũng có thể học chuẩn xác từng thanh ghi và áp dụng sang các máy Nokia dùng chung họ chip **RapuYama**:
 
----
-
-## Lộ trình đọc & học từ repo này
-
-Nếu bạn muốn học về **vá kernel Symbian S60, dịch ngược phần cứng ARM1176, hoặc tự vẽ giao diện Symbian không dùng Avkon list**, nên đọc theo thứ tự sau:
-
-| Thứ tự | Tài liệu | Nội dung học được |
+| Thứ tự | Tài liệu / Công cụ | Nội dung học được |
 |---|---|---|
-| 1 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | Cây xung Rapido, thanh ghi MMIO, mã máy `CFastKernelSession`, vá DVFS 2 điểm, `Turbo N=5`, thu hồi shadow sạch và kiến trúc UI v68 |
-| 2 | [docs/FINDINGS.md](docs/FINDINGS.md) | Số đo thực tế trên máy E72 (PMU vs vòng lặp, độ trễ DRAM cố định ~90 ns, giải đáp 192 MHz vs 600 MHz, giới hạn điện áp PMIC Gazoo) |
-| 3 | [docs/LESSONS.md](docs/LESSONS.md) | Tổng hợp các lỗi thật từng gặp (`USER 23`, canh lề 16 byte của shadow driver, treo khi đổi bộ chia SDRAM miền A, trượt khóa PLL) để tránh lặp lại |
-| 4 | [docs/DEVELOPER_MODE.md](docs/DEVELOPER_MODE.md) | Chi tiết 22 thử nghiệm phần cứng, ghi nền DVFS, kiểm tra ổn định kéo dài và chế độ Cứu hộ |
-| 5 | [docs/BUILD.md](docs/BUILD.md) | Hướng dẫn build đầy đủ (SDK S60 FP2 + GCC 15.2.0 + Perl), kiểm tra cú pháp trên PC (`hostcheck`), sinh chuỗi UTF-16LE và bộ tool disassemble ARM |
-| 6 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Nhật ký phát triển đầy đủ từ bản thăm dò `v1` đến `v68` |
+| 1 | **[docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md)** | **NÊN ĐỌC ĐẦU TIÊN cho v69:** Toàn bộ kiến trúc v69 (`PLL0 2x`, `PLL3` LPDDR1, `Gazoo CBUS VCore`, `SDRC` + Erratum `1.150`, `DISPC /3`), bảng đủ `K=0..65`, so sánh v68 ↔ v69, **9 sai lầm của v68** & hướng dẫn port sang E5-00 / E52 |
+| 2 | [tools/lab_probes/README.md](tools/lab_probes/README.md) | Mã nguồn & script build bộ công cụ **`E72_DeepHwProbe`**, **`E72_OcLab`** và **`re_scripts/`** đã dùng để khám phá và đo kiểm thực tế `998,4 MHz` + `415 MHz` RAM |
+| 3 | [docs/TECHNICAL.md](docs/TECHNICAL.md) | Cây xung Rapido/RapuYama, thanh ghi MMIO, cầu nối kernel `CFastKernelSession`, vá DVFS 2 điểm và kiến trúc giao diện (đã kèm ghi chú đính chính v69) |
+| 4 | [docs/FINDINGS.md](docs/FINDINGS.md) | Lịch sử các số đo thực tế (`v30–v68`) cùng bổ sung số liệu đột phá v69 |
+| 5 | [docs/LESSONS.md](docs/LESSONS.md) | Các lỗi treo/crash thật từng gặp (`USER 23`, canh lề 16 byte shadow driver, bẫy đổi miền A, trượt khóa PLL) |
+| 6 | [docs/DEVELOPER_MODE.md](docs/DEVELOPER_MODE.md) | 22 thử nghiệm phần cứng tích hợp sẵn trong Chế độ Nhà phát triển |
+| 7 | [docs/BUILD.md](docs/BUILD.md) | Hướng dẫn build trên Windows (S60 FP2 SDK + GCC 15.2.0 + Perl), kiểm tra cú pháp trên PC (`hostcheck`) |
+| 8 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Nhật ký kỹ thuật đầy đủ từ bản thăm dò `v1` đến `v69` Universal 2-Phase |
 
 ---
 
-## Cấu trúc mã nguồn
+## Cấu Trúc Mã Nguồn
 
 ```text
 OverDrive/
-├── E72Oc_build_auto_v45.bat   Script build 1 cú nhấp trên Windows (tạo MIF/EXE/SIS/SISX)
-├── group/                     bld.inf, E72Oc.mmp (UID3 0xE0A1D4C5, capability, cờ GCCE)
+├── E72Oc_build_auto_v45.bat       Script build 1 cú nhấp trên Windows (MIF / EXE / SIS / SISX)
+├── group/                         bld.inf, E72Oc.mmp (UID3 0xE0A1D4C5, capability, cờ GCCE)
 ├── src/
-│   ├── E72OcEngine.cpp        Lõi cầu nối kernel, khóa PLL0 nguyên tử, vá DVFS, tự đo & 22 thử nghiệm
-│   ├── E72OcMainView.cpp      Giao diện vẽ tay CWindowGc (L5/L4/L1, 12 màu, cài đặt nổi xem trước)
-│   ├── E72OcContainer.cpp     Giao diện Chế độ Nhà phát triển (bảng chẩn đoán từ v42)
-│   ├── E72OcAppUi.cpp         Chuyển view (Chính ↔ Nhà phát triển) và xử lý phím Back
-│   ├── E72OcStrData.h         Bảng chuỗi UTF-16LE 3 ngôn ngữ sinh tự động (EN / VI / ID)
-│   └── E72OcPatchData.h       Dữ liệu nhúng Always_Max_CPU_Speed.rmp (tham khảo / tương thích)
-├── inc/                       Header tương ứng và mã chuỗi (E72OcStrIds.h)
-├── data/                      Tài nguyên Symbian .rss và cấu hình icon
-├── gfx/E72Oc_icon.svg         Nguồn biểu tượng SVG Tiny 1.1 (Icon 11)
-├── sis/                       Mẫu đóng gói (E72Oc_template.pkg) & bản cài .sis / .sisx
-├── patch/                     File Always_Max_CPU_Speed.rmp rời (không còn bắt buộc từ v45+)
+│   ├── E72OcEngine.cpp            Lõi kernel v69 (PLL0 2x, CBUS VCore, PLL3, SDRC, DISPC, Đo 2 Pha)
+│   ├── E72OcMainView.cpp          Giao diện vẽ tay CWindowGc (L5/L4/L1, 12 màu, thẻ 7 dòng, 3 mức đỏ)
+│   ├── E72OcContainer.cpp         Giao diện Chế độ Nhà phát triển (22 thử nghiệm phần cứng)
+│   ├── E72OcAppUi.cpp             Chuyển view (Chính ↔ Nhà phát triển) và xử lý phím Back
+│   ├── E72OcStrData.h             Bảng chuỗi UTF-16LE 3 ngôn ngữ sinh tự động (EN / VI / ID)
+│   └── E72OcPatchData.h           Dữ liệu nhúng Always_Max_CPU_Speed.rmp (tham khảo/tương thích)
+├── inc/                           Header (E72OcEngine.h với TOcTelemetry, E72OcMainView.h, E72OcStrIds.h)
+├── data/ & gfx/                   Tài nguyên Symbian .rss & biểu tượng SVG Tiny 1.1 (Icon 11)
+├── sis/                           Mẫu đóng gói & bản cài sẵn v69 OverDrive.sis / OverDrive.sisx
 ├── tools/
-│   ├── gen_strings.py         Script sinh bảng chuỗi UTF-16LE 3 ngôn ngữ
-│   ├── armdis.py              Công cụ disassemble ARM theo offset file (Capstone)
-│   ├── scan_regs.py           Công cụ quét hằng số thanh ghi 0xC6xxxxxx trong ROM
-│   ├── loganalyze.py          Phân tích e72oc_log.txt nhiều phiên và phát hiện treo/reboot
-│   └── hostcheck/             Header Symbian giả để kiểm tra cú pháp nhanh trên PC
-└── docs/                      Tài liệu kỹ thuật chi tiết & ảnh chụp giao diện (docs/images/)
+│   ├── lab_probes/                Toàn bộ source E72_DeepHwProbe, E72_OcLab & ROM re_scripts/
+│   ├── gen_strings.py             Script sinh bảng chuỗi UTF-16LE 3 ngôn ngữ
+│   ├── armdis.py / scan_regs.py   Công cụ disassemble ARM & quét thanh ghi 0xC6xxxxxx
+│   ├── loganalyze.py              Phân tích log nhiều phiên & phát hiện crash/reboot
+│   └── hostcheck/ & hostcheck_ui/ Header Symbian giả để kiểm tra cú pháp nhanh trên PC
+└── docs/                          Phân tích đột phá v69, tài liệu kỹ thuật, nhật ký & ảnh giao diện
 ```
 
-*Tên nội bộ vẫn giữ tiền tố `E72Oc` từ giai đoạn thăm dò ban đầu; tên ứng dụng, biểu tượng và gói cài đặt là **OverDrive**.*
-
 ---
 
-## Cách Build
+## Cách Build, Ghi Công & Giấy Phép
 
-Cần Windows, **S60 3rd Edition FP2 SDK**, **GCC 15.2.0 (`arm-none-symbianelf-g++`)** và **Perl**. Chạy thẳng **`E72Oc_build_auto_v45.bat`** hoặc xem hướng dẫn từng bước và bộ công cụ trên PC tại [docs/BUILD.md](docs/BUILD.md).
-
----
-
-## Ghi công
-
-- **Ngọc Sang** (Việt Nam) — tác giả, dịch ngược, phát triển lõi ép xung, giao diện và kiểm thử trên Nokia E72.
-- [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) — ý tưởng gốc và các bài học nền tảng về vá DVFS trên máy OMAP2420 (MIT).
-- [IlSocio/Symbian-RomPatcherPlus](https://github.com/IlSocio/Symbian-RomPatcherPlus) — RomPatcher+ và driver kernel `patcherShadow.ldd`.
-
-## Giấy phép
-
-MIT. Xem [LICENSE](LICENSE).
+- **Build:** Cần Windows, **S60 3rd Edition FP2 SDK**, **GCC 15.2.0 (`arm-none-symbianelf-g++`)** và **Perl**. Chạy thẳng **`E72Oc_build_auto_v45.bat`** hoặc xem [docs/BUILD.md](docs/BUILD.md).
+- **Ghi công:** **Ngọc Sang** (Việt Nam) — tác giả, dịch ngược, lõi kernel v69, giao diện & kiểm thử đa máy; [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT); [IlSocio/Symbian-RomPatcherPlus](https://github.com/IlSocio/Symbian-RomPatcherPlus).
+- **Giấy phép:** **MIT** (xem [LICENSE](LICENSE)).
