@@ -4,6 +4,9 @@
 #include <e32svr.h>
 #include <hal.h>
 #include <f32file.h>
+#include <coemain.h>
+#include <fbs.h>
+#include <cdsb.h>    // v70: CDirectScreenBitmap, proves the panel timing is live
 
 // Names confirmed by reading sys\bin\patcher.ldd and sys\bin\dvfs_interface.ldd
 // directly out of the RM-530 ROM (strings match the SymbianOverclock
@@ -4628,6 +4631,65 @@ TBool DvfsHalWriteLock(RPatcherProbeChannel& aPc, TBool aEnable)
         }
     }
 
+// ----------------------------------------------------------------------------
+// v70: 60 Hz panel fix (RM-530 091.004 d_display.ldd). Evidence: E72OcLab v2.6/v2.7 on real HW.
+//  0x8019823c  mov r1,r0  -> mov r1,#ns : shorter panel write cycle
+//  0x8019161c  mov r5,#3  -> mov r5,#2  : pixel clock factor of 24/32-bit windows (PCD 28 -> 19)
+// Both words are only used when the display block wakes from idle and recomputes its timings.
+// ----------------------------------------------------------------------------
+const TUint32 KPanelNsAddr  = 0x8019823cu;
+const TUint32 KPanelNsOrig  = 0xe1a01000u;
+const TUint32 KPanelPcdAddr = 0x8019161cu;
+const TUint32 KPanelPcdOrig = 0xe3a05003u;
+const TUint32 KPanelPcdFix  = 0xe3a05002u;
+const TUint32 KRfbiCycleReg = 0xC6025868u;
+const TUint32 KDispcDivReg  = 0xC6024870u;
+TBool gPanelWanted = ETrue;
+
+// -1 = not the expected ROM, 0 = stock, 1 = both words patched, 2 = only one of them patched
+TInt PanelWords()
+    {
+    static const TUint32 KNsPre[3]  = { 0xe1a01000u, 0xe59f0714u, 0xeb000381u };
+    static const TUint32 KNsPost[1] = { 0xe59d0020u };
+    static const TUint32 KPcPre[2]  = { 0xe3a05002u, 0xea000000u };
+    static const TUint32 KPcPost[2] = { 0xe5940004u, 0xe5941040u };
+    if (!RomEquals(KPanelNsAddr - 12u, KNsPre, 3) || !RomEquals(KPanelNsAddr + 4u, KNsPost, 1) ||
+        !RomEquals(KPanelPcdAddr - 8u, KPcPre, 2) || !RomEquals(KPanelPcdAddr + 4u, KPcPost, 2))
+        return -1;
+    const TUint32 a = *(const volatile TUint32*)KPanelNsAddr;
+    const TUint32 b = *(const volatile TUint32*)KPanelPcdAddr;
+    const TBool nsOn = (a >= 0xe3a01004u && a <= 0xe3a0100au);
+    if ((!nsOn && a != KPanelNsOrig) || (b != KPanelPcdOrig && b != KPanelPcdFix)) return -1;
+    const TBool pcOn = (b == KPanelPcdFix);
+    return (nsOn && pcOn) ? 1 : ((nsOn || pcOn) ? 2 : 0);
+    }
+
+void PanelLog(const TDesC8& aLine)
+    {
+    RFs fs;
+    if (fs.Connect() != KErrNone) return;
+    fs.MkDirAll(_L("E:\\E72_OcLab\\"));
+    RFile f;
+    TInt r = f.Open(fs, _L("E:\\E72_OcLab\\overdrive_log.txt"), EFileWrite);
+    if (r == KErrNotFound) r = f.Create(fs, _L("E:\\E72_OcLab\\overdrive_log.txt"), EFileWrite);
+    if (r == KErrNone)
+        {
+        TInt pos = 0;
+        f.Seek(ESeekEnd, pos);
+        TTime now;
+        now.HomeTime();
+        const TDateTime d = now.DateTime();
+        TBuf8<32> t;
+        t.Format(_L8("%02d/%02d %02d:%02d:%02d "), d.Day() + 1, (TInt)d.Month() + 1, d.Hour(), d.Minute(), d.Second());
+        f.Write(t);
+        f.Write(aLine);
+        f.Write(_L8("\r\n"));
+        f.Flush();
+        f.Close();
+        }
+    fs.Close();
+    }
+
 class CFastKernelSession
     {
 public:
@@ -4635,6 +4697,7 @@ public:
     RDvfsProbeChannel iDv;
     TBool iPcOpen;
     TBool iDvOpen;
+    CFbsBitmap* iShot; // v70: screen copy shown by the panel probe
     TBool iPatched;
     TBool iExtPatched;
     TBool iExtOk;
@@ -4643,9 +4706,9 @@ public:
     TUint32 iLastSdrcVal;
 
     CFastKernelSession()
-        : iPcOpen(EFalse), iDvOpen(EFalse), iPatched(EFalse), iExtPatched(EFalse),
+        : iPcOpen(EFalse), iDvOpen(EFalse), iShot(NULL), iPatched(EFalse), iExtPatched(EFalse),
           iExtOk(EFalse), iCbusOk(EFalse), iActiveHelp(EFHelpNone), iLastSdrcVal(KStockSdrc9C) {}
-    ~CFastKernelSession() { Close(); }
+    ~CFastKernelSession() { delete iShot; Close(); }
 
     __attribute__((noinline)) TBool WriteExtWords(const TUint32* aWords78)
         {
@@ -4972,10 +5035,163 @@ public:
         return bestM;
         }
 
+    TBool PanelWriteWord(TUint32 aAddr, TUint32 aVal, TBool aRestore)
+        {
+        if (*(const volatile TUint32*)aAddr == aVal) return ETrue;
+        TBuf8<4> w;
+        WordsToBytes(&aVal, 1, w);
+        TUint32 a = aAddr;
+        if (iPc.WriteBytes(a, w) != KErrNone) return EFalse;
+        if (aRestore)
+            {
+            TUint32 fa = aAddr, fl = 4u;
+            iPc.FreeShadow(fa, fl);
+            }
+        return ETrue;
+        }
+
+    // aNs = 0 restores both ROM words. A half-applied pair is always rolled back.
+    __attribute__((noinline)) TBool PanelWrite(TInt aNs)
+        {
+        if (!iPcOpen || !iPatched || PanelWords() < 0) return EFalse;
+        TBool ok = EFalse;
+        if (aNs >= 5 && aNs <= 6)
+            {
+            ok = PanelWriteWord(KPanelNsAddr, 0xe3a01000u | (TUint32)aNs, EFalse) &&
+                 PanelWriteWord(KPanelPcdAddr, KPanelPcdFix, EFalse);
+            SyncCaches();
+            if (ok && PanelWords() == 1) return ETrue;
+            }
+        const TBool r1 = PanelWriteWord(KPanelPcdAddr, KPanelPcdOrig, ETrue);
+        const TBool r2 = PanelWriteWord(KPanelNsAddr, KPanelNsOrig, ETrue);
+        SyncCaches();
+        return (aNs == 0) && r1 && r2 && (PanelWords() == 0);
+        }
+
+    // Copies what is on the screen now, so that the timing probe never shows a black frame.
+    void PanelGrab()
+        {
+        if (iShot) return;
+        CCoeEnv* env = CCoeEnv::Static();
+        if (!env) return;
+        CFbsBitmap* b = new CFbsBitmap;
+        if (!b) return;
+        env->WsSession().Flush();
+        if (b->Create(TSize(320, 240), EColor16MU) != KErrNone ||
+            env->ScreenDevice()->CopyScreenToBitmap(b) != KErrNone)
+            {
+            delete b;
+            return;
+            }
+        iShot = b;
+        }
+
+    void PanelFill(const TAcceleratedBitmapInfo& aInfo)
+        {
+        const TInt w = Min(aInfo.iSize.iWidth, 320), h = Min(aInfo.iSize.iHeight, 240);
+        if (!iShot)
+            {
+            Mem::Fill(aInfo.iAddress, aInfo.iLinePitch * aInfo.iSize.iHeight, 0xff);
+            return;
+            }
+        const TBool is32 = (aInfo.iLinePitch >= aInfo.iSize.iWidth * 4);
+        iShot->LockHeap();
+        const TUint8* src = (const TUint8*)iShot->DataAddress();
+        const TInt sp = CFbsBitmap::ScanLineLength(320, EColor16MU);
+        for (TInt y = 0; y < h; ++y)
+            {
+            const TUint32* s = (const TUint32*)(src + y * sp);
+            TUint8* d = aInfo.iAddress + y * aInfo.iLinePitch;
+            if (is32) Mem::Copy(d, s, w * 4);
+            else
+                for (TInt x = 0; x < w; ++x)
+                    ((TUint16*)d)[x] = (TUint16)(((s[x] >> 8) & 0xf800u) | ((s[x] >> 5) & 0x07e0u) | ((s[x] >> 3) & 0x1fu));
+            }
+        iShot->UnlockHeap();
+        }
+
+    // Reads the live panel timing while a frame is in flight (the display clocks are on then).
+    // aWe = write cycle in ticks, aPcd = pixel clock divider. Returns EFalse if no frame could be sent.
+    __attribute__((noinline)) TBool PanelSample(TInt& aWe, TInt& aPcd)
+        {
+        aWe = 0; aPcd = 0;
+        CDirectScreenBitmap* d = NULL;
+        TRAPD(err, d = CDirectScreenBitmap::NewL());
+        if (err != KErrNone || !d) return EFalse;
+        TBool ok = EFalse;
+        if (d->Create(TRect(TPoint(0, 0), TSize(320, 240)), CDirectScreenBitmap::EDoubleBuffer) == KErrNone)
+            {
+            for (TInt i = 0; i < 2; ++i)
+                {
+                TAcceleratedBitmapInfo info;
+                if (d->BeginUpdate(info) != KErrNone) { ok = EFalse; break; }
+                PanelFill(info);
+                TRequestStatus st;
+                d->EndUpdate(st);
+                if (i == 1)
+                    {
+                    aWe  = (TInt)(Read32(KRfbiCycleReg) & 0x3fu);
+                    aPcd = (TInt)(Read32(KDispcDivReg) & 0xffu);
+                    ok = ETrue;
+                    }
+                User::WaitForRequest(st);
+                }
+            d->Close();
+            }
+        delete d;
+        return ok;
+        }
+
+    // Applies (or removes) the fix for the clocks running NOW. Returns TOcTelemetry::iPanel.
+    __attribute__((noinline)) TInt PanelApply(TInt aK)
+        {
+        TBuf8<160> b;
+        if (!gPanelWanted)
+            {
+            const TInt w = PanelWords();
+            if (w > 0) (void)PanelWrite(0);
+            b.Format(_L8("v70 PANEL K=%d OFF words %d->%d"), aK, w, PanelWords());
+            PanelLog(b);
+            return 0;
+            }
+        const TUint32 nm = Read32(KPllReg) & 0xffffu;
+        const TInt x2 = ((Read32(KPrcm30B0Reg) & 0x400u) != 0u) ? 2 : 1;
+        const TInt domA = (38400 * (TInt)((nm >> 5) & 0x7ffu) * x2) / (((TInt)(nm & 0x1fu) + 1) * 4);
+        // ns=6 -> 11 ticks = 44.0 ns at 249.6 MHz (clean on real HW). Above that use ns=5 -> 14 ticks.
+        const TInt ns = (domA > 249700) ? 5 : 6;
+        const TInt wantWe = (ns == 6) ? 11 : 14;
+        const TUint32 p3 = Read32(KPll3Reg) & 0xffffu;
+        const TInt dispcDiv = 1 + (TInt)((Read32(KPrcm3038Reg) >> 4) & 3u);
+        const TInt dispc = (38400 * (TInt)((p3 >> 5) & 0x7ffu)) / (((TInt)(p3 & 0x1fu) + 1) * dispcDiv);
+        const TInt wantPcd = (TInt)(((TInt64)(2 * ns * wantWe) * dispc + 999999) / 1000000);
+        if (!PanelWrite(ns))
+            {
+            b.Format(_L8("v70 PANEL K=%d FAIL words=%d domA=%d"), aK, PanelWords(), domA);
+            PanelLog(b);
+            return -1;
+            }
+        static const TInt KIdleMs[6] = { 0, 800, 1600, 3000, 5000, 8000 }; // real HW needed 3000 once; the display must sleep and wake once
+        TInt we = 0, pcd = 0, i = 0;
+        TBool live = EFalse;
+        PanelGrab();
+        for (; i < 6 && !live; ++i)
+            {
+            if (KIdleMs[i]) User::After(KIdleMs[i] * 1000);
+            if (!PanelSample(we, pcd)) continue;
+            live = (we == wantWe && pcd >= wantPcd - 1 && pcd <= wantPcd + 1); // factor 3 would be 1.5x
+            }
+        b.Format(_L8("v70 PANEL K=%d ns=%d domA=%d dispc=%d WE=%d/%d PCD=%d/%d tries=%d %s"),
+                 aK, ns, domA, dispc, we, wantWe, pcd, wantPcd, i, live ? "LIVE" : "WAIT");
+        PanelLog(b);
+        return live ? 1 : 2;
+        }
+
     // Safely unwind ALL 2x / PLL3 / SDRC / DISPC / VCore state back to 1x stock without rebooting!
     __attribute__((noinline)) void RestoreAllTo1xStock()
         {
         EnsureStockLoaded();
+        if (PanelWords() > 0)
+            (void)PanelWrite(0);
         if (Read32(KSdrcPowerReg) != KStockSdrc70)
             (void)WriteSdrcPower(KStockSdrc70);
         if (Read32(KSdrcCs0Tim1Reg) != KStockSdrc9C)
@@ -5178,6 +5394,7 @@ void FillTelemetryFromProfile(const TOcProfile& aProf, TInt aMeasuredCpuMhz, TBo
 
     aOut.iDvfsMaxOn      = aDvfsOn;
     aOut.iDvfsLocked2x   = aProf.iIs2x;
+    aOut.iPanel          = 0;
     }
 
 // Apply a verified v69 2x CPU + VCore + optional PLL3 LPDDR + SDRC profile (K = 47..65)
@@ -5668,6 +5885,41 @@ TBool E72OcEngine::SetDvfsMaxLockOnly(TBool aEnable)
     return ok;
     }
 
+void E72OcEngine::SetPanelWanted(TBool aOn)
+    {
+    gPanelWanted = aOn;
+    }
+
+// Qembian only: its d_display.ldd is a stand-in, so just prove that the frame probe runs in this app.
+static TInt PanelSim()
+    {
+    CFastKernelSession ses; // not opened: register reads return 0
+    TInt we = 0, pcd = 0;
+    ses.PanelGrab();
+    TBool ok = ETrue;
+    for (TInt i = 0; i < 100 && ok; ++i) ok = ses.PanelSample(we, pcd); // long enough for a screenshot
+    TBuf8<80> b;
+    b.Format(_L8("v70 PANEL SIM wanted=%d frame=%d shot=%d words=%d"), gPanelWanted, ok, ses.iShot != NULL, PanelWords());
+    PanelLog(b);
+    return gPanelWanted ? 1 : 0;
+    }
+
+TInt E72OcEngine::SetPanelNow(TBool aOn)
+    {
+    gPanelWanted = aOn;
+    TLiveClockState live;
+    QueryLiveState(live);
+    if (!live.iActive) return 0;
+    TInt a = 0, k = 0, d = 0, m = 0;
+    if (EmuSimRead(a, k, d, m)) return PanelSim();
+    CFastKernelSession ses;
+    TInt pe = 0, de = 0;
+    if (!ses.Open(pe, de)) return -1;
+    const TInt st = ses.PanelApply(live.iK);
+    ses.Close();
+    return st;
+    }
+
 void E72OcEngine::ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallbackK, TFastApplyResult& aOut)
     {
     if (aK <= 0)
@@ -5705,6 +5957,7 @@ void E72OcEngine::ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallback
             aOut.iState = EFastDropped;
             GetProfileTelemetry(fb, aOut.iTel);
             aOut.iTel.iDvfsMaxOn = effectiveDvfsMax;
+            aOut.iTel.iPanel = PanelSim();
             EmuSimWrite(1, fb, aOut.iDvfsMaxOn ? 1 : 0, simMax);
             return;
             }
@@ -5715,6 +5968,7 @@ void E72OcEngine::ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallback
         aOut.iDvfsMaxOn = effectiveDvfsMax;
         GetProfileTelemetry(aK, aOut.iTel);
         aOut.iTel.iDvfsMaxOn = effectiveDvfsMax;
+        aOut.iTel.iPanel = PanelSim();
         EmuSimWrite(1, aK, effectiveDvfsMax ? 1 : 0, simMax);
         return;
         }
@@ -5801,6 +6055,7 @@ void E72OcEngine::ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallback
         aOut.iMeasuredMhz = realMhz;
         aOut.iDvfsMaxOn = effectiveDvfsMax;
         aOut.iTel.iDvfsMaxOn = effectiveDvfsMax;
+        aOut.iTel.iPanel = ses.PanelApply(aK);
         gResK = aK; gResMhz = aOut.iAppliedMhz; gResState = 1;
         ses.Close();
         return;
@@ -5838,6 +6093,7 @@ void E72OcEngine::ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallback
             aOut.iMeasuredMhz = fbReal;
             aOut.iDvfsMaxOn = fbDvfs;
             aOut.iTel.iDvfsMaxOn = fbDvfs;
+            aOut.iTel.iPanel = ses.PanelApply(tryK);
             gResK = tryK; gResMhz = aOut.iAppliedMhz; gResState = 2;
             ses.Close();
             return;
@@ -5911,7 +6167,7 @@ void E72OcEngine::ResetToStock(TFastApplyResult& aOut)
     TUint32 qAddr = 0, mAddr = 0;
     TBool qPat = EFalse, mPat = EFalse;
     FindDvfsHalTargets(qAddr, mAddr, qPat, mPat);
-    const TBool cleanRom = (!stillPat && !qPat && !mPat && !IsPwr2xFlagPatched() && RomEquals(KBody, KBodyOrig, 8));
+    const TBool cleanRom = (!stillPat && !qPat && !mPat && !IsPwr2xFlagPatched() && PanelWords() <= 0 && RomEquals(KBody, KBodyOrig, 8));
 
     aOut.iState = cleanRom ? EFastResetOk : EFastFail;
     aOut.iAppliedK = 0;
@@ -6049,6 +6305,7 @@ void E72OcEngine::RunCalibration(TCalibProgressFn aProgFn, TAny* aProgPtr, TBool
         aOut.iMaxRamMhz = MhzFromNM(4, bestRamM);
         GetProfileTelemetry(recK, aOut.iTel);
         aOut.iTel.iDvfsMaxOn = ETrue;
+        aOut.iTel.iPanel = PanelSim();
         return;
         }
 
@@ -6285,6 +6542,7 @@ void E72OcEngine::RunCalibration(TCalibProgressFn aProgFn, TAny* aProgPtr, TBool
                     DvfsHalWriteLock(ses.iPc, EFalse);
                 }
             aOut.iTel.iDvfsMaxOn = ETrue;
+            aOut.iTel.iPanel = ses.PanelApply(recK);
             gResK = recK; gResMhz = MhzForK(recK); gResState = 1;
             }
         else

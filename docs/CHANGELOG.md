@@ -1,4 +1,4 @@
-# Lịch sử các bản (v1 → v69)
+# Lịch sử các bản (v1 → v70)
 
 Mã nguồn các bản cũ nằm trong thư mục `archive/`. Mỗi mục ghi: thay đổi, kết quả đo thật trên máy (nếu có)
 và lỗi gặp phải. Tên "E72Oc" là tên nội bộ từ thời dự án còn là bản thăm dò cho E72.
@@ -234,3 +234,12 @@ Thiết kế lại giao diện cho người dùng thường, đổi tên **OverD
   - Bổ sung **3 mức đỏ thực nghiệm** (`K=63..65`: `1005 / 1024 / 1037 MHz`, `DomA > 250 MHz`) cho người thích thử nghiệm trần phần cứng.
   - `ResetToStock` hoàn nguyên theo đúng trình tự ngược toàn bộ `SDRC → PLL3 → DISPC → PLL0 1x → DomB /8 → VCore → tắt DVFS → 0 shadow patch`.
 - **Tài liệu & Công cụ nguồn mở:** Đính kèm trọn bộ source `tools/lab_probes/` (`E72_DeepHwProbe`, `E72_OcLab`, `re_scripts/`) và phân tích chi tiết tại `docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md`.
+
+---
+
+### v70 (Version 2.6.70 — Sửa nhịp màn hình 60 Hz)
+- Vá 2 từ trong `d_display.ldd` (`0x8019823C`, `0x8019161C`) sau khi áp xung, rồi đọc thanh ghi màn thật để xác nhận. Khôi phục gốc sẽ xóa cả hai.
+- Máy thật, K=62: khung 32-bit `32,92 → 16,54 ms`. Cảnh dưới 30 FPS không đổi.
+- Thêm mục "Nhịp màn hình" (bật/tắt), một dòng trong bảng kết quả, log `E:\E72_OcLab\overdrive_log.txt`. Đo lần đầu cũng tự bật.
+- Chờ màn tối đa 6 lần thử. Lúc kiểm tra, app giữ nguyên hình đang hiện và báo "Đang chỉnh màn hình" thay vì gửi khung đen.
+- Chưa kiểm trên máy thật: K=61 với bản sửa, đo lần đầu, màn chờ mới, chơi lâu. Chi tiết: `V70_60HZ_SCREEN_FIX.md`.

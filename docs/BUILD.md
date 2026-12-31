@@ -16,7 +16,7 @@ Chạy trực tiếp **`E72Oc_build_auto_v45.bat`** ngay tại thư mục dự �
 1. Đồng bộ mã nguồn sang thư mục tạm cùng ổ với SDK (`C:\e72oc_build_v45`).
 2. Biên dịch icon SVG Tiny 1.1 (`gfx\E72Oc_icon.svg` → `E72Oc_aif.mif` qua `mifconv`).
 3. Chạy `bldmake bldfiles` + `abld build gcce urel` biên dịch `E72Oc.exe`.
-4. Điền `@SDK@`, `@PLAT@`, `@VERBUILD@` (`68`) vào `sis\E72Oc_template.pkg`, đóng gói `OverDrive.sis`, tự tạo khóa 2048-bit và ký `OverDrive.sisx`.
+4. Điền `@SDK@`, `@PLAT@`, `@VERBUILD@` (`70`) vào `sis\E72Oc_template.pkg`, đóng gói `OverDrive.sis`, tự tạo khóa 2048-bit và ký `OverDrive.sisx`.
 5. Chép kết quả về lại thư mục `sis\`.
 
 Kết quả xuất ra tại `sis\`:
@@ -51,7 +51,7 @@ Ví dụ SDK ở `C:\S60\devices\S60_3rd_FP2_SDK_v1.1_2`, dự án ở `C:\OverD
    File thực thi đầu ra: `%SDK%\epoc32\release\gcce\urel\E72Oc.exe`.
    *(Lưu ý: `make` dừng ở lỗi đầu tiên; theo thứ tự trong `E72Oc.mmp`, lỗi ở `E72OcEngine.cpp` chỉ lộ ra sau khi các file giao diện biên dịch xong.)*
 4. **Đóng gói `.sis` và tự ký `.sisx`:**
-   Sao chép `sis\E72Oc_template.pkg` thành `sis\E72Oc_build.pkg`, thay `@SDK@`, `@PLAT@` (`gcce`), `@VERBUILD@` (`68`), sau đó chạy:
+   Sao chép `sis\E72Oc_template.pkg` thành `sis\E72Oc_build.pkg`, thay `@SDK@`, `@PLAT@` (`gcce`), `@VERBUILD@` (`70`), sau đó chạy:
    ```bat
    cd sis
    makesis E72Oc_build.pkg OverDrive.sis

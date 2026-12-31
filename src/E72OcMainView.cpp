@@ -29,6 +29,7 @@ static TInt  gLang = 0;            // 0 = English, 1 = Vietnamese, 2 = Indonesia
 static TInt  gDefK = 61;           // Muc K on dinh da do hoac nguoi dung dat (8..62)
 static TInt  gFontLvl = 2;         // 0..8 -> Co chu so 10..18 (Mac dinh 2 = 12)
 static TBool gFontBold = EFalse;   // Mac dinh Tat in dam chu
+static TBool gPanelFix = ETrue;    // v70: man hinh 60 Hz (vi tri 6 trong Cai dat)
 static TBool gKeepDvfsMax = ETrue; // Mac dinh Bat giu xung toi da lien tuc
 static TInt  gTheme = 1;           // 0..11 -> C1..C12 (Mac dinh 1 = C2 Trang su tinh khoi)
 static TInt  gLayout = 0;          // 0 = L5 (Mac dinh), 1 = L4, 2 = L1
@@ -67,8 +68,8 @@ static void SaveSettings()
     if (f.Replace(fs, KUiCfgPath, EFileWrite) == KErrNone)
         {
         TBuf8<72> b;
-        b.Format(_L8("%d %d %d %d %d %d %d 69\r\n"),
-                 gLang, gDefK, gFontLvl, gKeepDvfsMax ? 1 : 0, gTheme, gLayout, gFontBold ? 1 : 0);
+        b.Format(_L8("%d %d %d %d %d %d %d 70 %d\r\n"),
+                 gLang, gDefK, gFontLvl, gKeepDvfsMax ? 1 : 0, gTheme, gLayout, gFontBold ? 1 : 0, gPanelFix ? 1 : 0);
         f.Write(b);
         f.Flush();
         f.Close();
@@ -114,6 +115,9 @@ static void LoadSettings()
                 const TBool hasBd = (lx.Val(bd) == KErrNone);
                 lx.SkipSpace();
                 const TBool hasVer = (lx.Val(ver) == KErrNone);
+                TInt pf = 1;
+                lx.SkipSpace();
+                if (hasVer && ver >= 70 && lx.Val(pf) == KErrNone) gPanelFix = (pf != 0);
 
                 if (hasLy && hasBd && hasVer && ver >= 68)
                     {
@@ -1902,6 +1906,7 @@ void CE72OcMainView::ConstructL(const TRect& aRect)
 
     PurgeLegacyDataFiles();
     LoadSettings();
+    E72OcEngine::SetPanelWanted(gPanelFix);
     LoadCalibState();
     LoadCustomKList();
     LoadFonts();
@@ -2150,6 +2155,30 @@ void CE72OcMainView::ToggleFontBold()
     DrawNow();
     }
 
+void CE72OcMainView::TogglePanelFix()
+    {
+    gPanelFix = !gPanelFix;
+    SaveSettings();
+    // With an overclock running this patches the ROM words right away and checks the live timing.
+    const TScreen backTo = iScr;
+    if (iLive.iActive && gPanelFix)
+        {
+        iApplyingReset = EFalse;
+        iApplyK = iLive.iK;
+        iScr = EScrApplying;
+        DrawNow();
+        CEikonEnv::Static()->WsSession().Flush();
+        }
+    const TInt st = E72OcEngine::SetPanelNow(gPanelFix);
+    iScr = backTo;
+    iBlockFrom.UniversalTime();
+    iBlockSet = ETrue;
+    if (st < 0) iToast.Copy(Tr(S_PN_FAIL));
+    else if (st == 2) iToast.Copy(Tr(S_PN_WAIT));
+    ResetMarqueeAndDetail();
+    DrawNow();
+    }
+
 void CE72OcMainView::CycleLanguage(TInt aDelta)
     {
     gLang = (gLang + aDelta + 3) % 3;
@@ -2294,6 +2323,7 @@ TKeyResponse CE72OcMainView::OfferKeyEventL(const TKeyEvent& aKeyEvent, TEventCo
                 else if (iSelSet == 1) ChangeTheme(-1);
                 else if (iSelSet == 2) ChangeFont(-1, ETrue);
                 else if (iSelSet == 3) ToggleFontBold();
+                else if (iSelSet == 5) TogglePanelFix();
                 else CycleLanguage(-1);
                 return EKeyWasConsumed;
                 }
@@ -2306,6 +2336,7 @@ TKeyResponse CE72OcMainView::OfferKeyEventL(const TKeyEvent& aKeyEvent, TEventCo
                 else if (iSelSet == 1) ChangeTheme(1);
                 else if (iSelSet == 2) ChangeFont(1, ETrue);
                 else if (iSelSet == 3) ToggleFontBold();
+                else if (iSelSet == 5) TogglePanelFix();
                 else CycleLanguage(1);
                 return EKeyWasConsumed;
                 }
@@ -2571,6 +2602,7 @@ void CE72OcMainView::HandleSelectL()
             else if (iSelSet == 1) ChangeTheme(1);
             else if (iSelSet == 2) ChangeFont(1, ETrue);
             else if (iSelSet == 3) ToggleFontBold();
+                else if (iSelSet == 5) TogglePanelFix();
             else CycleLanguage(1);
             break;
 
@@ -3570,7 +3602,7 @@ void CE72OcMainView::DrawSettingsOverlay(CBitmapContext& aGc, const TRect& aR) c
     // Dong 1: Ten muc dang chon (1/5 .. 5/5) + goi y phim bam gon dep khong cat chu
     const TInt h1 = fs->HeightInPixels() + 5;
     const TRect rTop(dock.iTl.iX + 8, dock.iTl.iY + 3, dock.iBr.iX - 8, dock.iTl.iY + 3 + h1);
-    static const TInt KSetNameIds[KSetItems] = { S_LY_LBL, S_THEME, S_FONT, S_FONT_BOLD, S_DISP_LANG };
+    static const TInt KSetNameIds[KSetItems] = { S_LY_LBL, S_THEME, S_FONT, S_FONT_BOLD, S_DISP_LANG, S_PN_LBL };
 
     TBuf<12> idxBuf;
     idxBuf.Format(_L("%d / %d"), iSelSet + 1, (TInt)KSetItems);
@@ -3621,6 +3653,10 @@ void CE72OcMainView::DrawSettingsOverlay(CBitmapContext& aGc, const TRect& aR) c
                      Tr(gFontBold ? S_R_VAL_ON : S_R_VAL_AUTO),
                      gFontBold ? COL_GREEN : COL_AMBER,
                      RgbHex(Th().iSep2), CGraphicsContext::ECenter, 6);
+        }
+    else if (iSelSet == 5)
+        {
+        PutTextEllip(aGc, fn, valTextR, Tr(gPanelFix ? S_PN_ON : S_PN_OFF), gPanelFix ? COL_GREEN : COL_AMBER, CGraphicsContext::ECenter);
         }
     else
         {
@@ -3677,13 +3713,13 @@ void CE72OcMainView::DrawSettingsOverlay(CBitmapContext& aGc, const TRect& aR) c
             PutText(aGc, fs, cr, nb, act ? (Th().iIsDark ? COL_NAVY : COL_WHITE) : COL_SUB, CGraphicsContext::ECenter, 0);
             }
         }
-    else if (iSelSet == 3)
+    else if (iSelSet == 3 || iSelSet == 5)
         {
         const TInt cw = stripR.Width() / 2;
         for (TInt i = 0; i < 2; ++i)
             {
             const TBool isOnChip = (i == 1);
-            const TBool act = (isOnChip == gFontBold);
+            const TBool act = (isOnChip == ((iSelSet == 5) ? gPanelFix : gFontBold));
             const TRect cr(stripR.iTl.iX + i * cw + 3, stripR.iTl.iY, stripR.iTl.iX + (i + 1) * cw - 3, stripR.iBr.iY);
             FillSmoothRR(aGc, cr, act ? RgbHex(Th().iAccent) : RgbHex(Th().iCanvasTop), act ? 245 : 195,
                          act ? RgbHex(Th().iAccent) : RgbHex(Th().iRightBrd), 220, 5);
@@ -4138,7 +4174,7 @@ void CE72OcMainView::DrawApplying(CBitmapContext& aGc, const TRect& aR) const
     y += 18;
 
     PutTextEllip(aGc, fs, TRect(card.iTl.iX + 10, y, card.iBr.iX - 10, card.iBr.iY - 6),
-                 Tr(S_AP_MSG), COL_SUB, CGraphicsContext::ECenter);
+                 Tr((gPanelFix && !iApplyingReset) ? S_PN_BUSY : S_AP_MSG), COL_SUB, CGraphicsContext::ECenter);
 
     DrawHeader(aGc, aR, Tr(iApplyingReset ? S_AP_RESET_T : S_AP_TITLE), TPtrC(), EFalse);
     DrawSoftkeys(aGc, aR, TPtrC(), TPtrC(), EFalse);
@@ -4262,7 +4298,7 @@ TInt CE72OcMainView::DrawTelemetryCard(CBitmapContext* aGc, TInt aX, TInt aY, TI
     const CFont* fn = gFn;
     const CFont* fs = gFs;
     const TInt rowH = fn->HeightInPixels() + 5;
-    const TInt cardH = 7 * rowH + 8;
+    const TInt cardH = ((aTel.iPanel != 0) ? 8 : 7) * rowH + 8;
 
     if (aGc && aY + cardH > aClip.iTl.iY && aY < aClip.iBr.iY)
         {
@@ -4382,6 +4418,18 @@ TInt CE72OcMainView::DrawTelemetryCard(CBitmapContext* aGc, TInt aX, TInt aY, TI
                      (aTel.iDispcDiv == 3) ? COL_GREEN : COL_BLUE, v2, COL_BLUE,
                      RgbHex(Th().iSep1), CGraphicsContext::ERight, 4);
         }
+
+        // 8. v70: man hinh 60 Hz
+        if (aTel.iPanel != 0)
+            {
+            ry += rowH;
+            FillRect(*aGc, TRect(lx, ry, vr, ry + 1), RgbHex(Th().iLine));
+            const TInt pId = (aTel.iPanel == 1) ? S_PN_ON : ((aTel.iPanel == 2) ? S_PN_WAIT : S_PN_FAIL);
+            const TInt rw = fs->TextWidthInPixels(Tr(pId)) + 8;
+            PutTextEllip(*aGc, fs, TRect(lx, ry, vr - rw, ry + rowH), Tr(S_PN_LBL), COL_SUB, CGraphicsContext::ELeft);
+            PutTextEllip(*aGc, fs, TRect(vr - rw, ry, vr, ry + rowH), Tr(pId),
+                         (aTel.iPanel == 1) ? COL_GREEN : COL_AMBER, CGraphicsContext::ERight);
+            }
         }
     return cardH;
     }

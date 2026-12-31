@@ -1,6 +1,6 @@
 # OverDrive — Ép Xung 998.4 MHz CPU & 415 MHz RAM LPDDR1 Cho Nokia E72 (Symbian S60v3 FP2)
 
-> **OverDrive v69 — THỬ NGHIỆM (EXPERIMENTAL)**
+> **OverDrive v70 — THỬ NGHIỆM (EXPERIMENTAL)**
 >
 > - **Chức năng:** Ép xung CPU (`597 → 998 MHz`) và RAM ngay lúc đang chạy, đồng thời tăng điện áp lõi CPU (`1187,5 → 1350 mV`). Không flash ROM.
 > - **Hỗ trợ:** Chỉ Nokia E72 `RM-530`, firmware `091.004`. Cần RomPatcher+. Mới kiểm thử thực tế trên 2 máy E72.
@@ -13,6 +13,14 @@
 > English: see [README.md](README.md) · Phân tích kỹ thuật v69 & tổng kết sai lầm bản cũ: [docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md) · Bản cài sẵn: [`sis/OverDrive.sisx`](sis/OverDrive.sisx) / [`sis/OverDrive.sis`](sis/OverDrive.sis)
 
 Tác giả: **Ngọc Sang** (Việt Nam). Ý tưởng vá DVFS ban đầu kế thừa từ [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT, OMAP2420). Vì Nokia E72 dùng nền tảng **Nokia RapuYama / Rapido (`ARM1176JZF-S r0p4`, 65nm)** hoàn toàn khác, toàn bộ thanh ghi (`PLL0 2x`, `PLL3`, `PRCM`, `SDRC`, `Gazoo CBUS VCore`, `DISPC`), chữ ký ROM, mã máy kernel và số đo đều được dịch ngược và kiểm chứng trên **nhiều máy Nokia E72-1 vật lý thật**.
+
+---
+
+## Mới Ở v70: Sửa Nhịp Màn Hình 60 Hz
+
+Game bị kẹt ~30 FPS ở 998 MHz nay vượt được: khung 32-bit từ `32,92 ms` còn `16,54 ms`, Bruce Lee mức đồ họa thấp từ ~30 lên 37-49 FPS (E72 thật, `K=62`). Cảnh vốn dưới 30 FPS không đổi vì nghẽn ở CPU và RAM. Mặc định bật; tắt ở Giao diện & Ngôn ngữ, mục 6/6. Chi tiết và phần chưa kiểm: [docs/V70_60HZ_SCREEN_FIX.md](docs/V70_60HZ_SCREEN_FIX.md).
+
+> Mã nguồn là v70. **Bản cài trong `sis/` vẫn là v69**, chưa có bản sửa này.
 
 ---
 
@@ -70,7 +78,7 @@ Tác giả: **Ngọc Sang** (Việt Nam). Ý tưởng vá DVFS ban đầu kế t
 ## Cách Cài & Sử Dụng
 
 1. Đảm bảo Nokia E72-1 (`RM-530`, firmware `091.004`) đã cài **RomPatcher+** (`patcherShadow.ldd` / `RomPatcherPlus.Driver`). *Không cần bật thêm patch `Always_Max_CPU_Speed.rmp`.*
-2. Cài **`sis/OverDrive.sisx`** (đã tự ký) hoặc **`sis/OverDrive.sis`** (chưa ký).
+2. Cài **`sis/OverDrive.sisx`** (v69, đã tự ký) hoặc **`sis/OverDrive.sis`** (chưa ký).
 3. Mở **OverDrive**:
    - **Lần đầu cài (hoặc nâng cấp từ v68):** Chạy **Đo tự động 2 Pha (16 bước)**:
      - **Pha 1 (11 bước):** Đo thuần CPU (`597 → 700 → 802..998 MHz` ở chế độ `2x`), giữ RAM ở `300 MHz` gốc — nhảy qua hoàn toàn vùng kẹt `K=34..46` của bản cũ.
@@ -108,7 +116,7 @@ Kho mã nguồn này đính kèm **trọn bộ mã nguồn các ứng dụng đo
 | 5 | [docs/LESSONS.md](docs/LESSONS.md) | Các lỗi treo/crash thật từng gặp (`USER 23`, canh lề 16 byte shadow driver, bẫy đổi miền A, trượt khóa PLL) |
 | 6 | [docs/DEVELOPER_MODE.md](docs/DEVELOPER_MODE.md) | 22 thử nghiệm phần cứng tích hợp sẵn trong Chế độ Nhà phát triển |
 | 7 | [docs/BUILD.md](docs/BUILD.md) | Hướng dẫn build trên Windows (S60 FP2 SDK + GCC 15.2.0 + Perl), kiểm tra cú pháp trên PC (`hostcheck`) |
-| 8 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Nhật ký kỹ thuật đầy đủ từ bản thăm dò `v1` đến `v69` Universal 2-Phase |
+| 8 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Nhật ký kỹ thuật đầy đủ từ bản thăm dò `v1` đến `v70` |
 
 ---
 

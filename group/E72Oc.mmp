@@ -32,7 +32,7 @@ SYSTEMINCLUDE   \epoc32\include
 
 LIBRARY         euser.lib apparc.lib cone.lib eikcore.lib
 LIBRARY         avkon.lib eikcoctl.lib eikctl.lib
-LIBRARY         fbscli.lib bitgdi.lib gdi.lib
+LIBRARY         fbscli.lib bitgdi.lib gdi.lib scdv.lib
 LIBRARY         efsrv.lib ws32.lib hal.lib
 // v4: bafl.lib chua CDesCArrayFlat (CDesC16ArrayFlat) - thieu -> loi link
 LIBRARY         bafl.lib

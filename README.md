@@ -1,6 +1,6 @@
 # OverDrive — Runtime 998.4 MHz CPU & 415 MHz LPDDR1 Overclock for Nokia E72 (Symbian S60v3 FP2)
 
-> **OverDrive v69 — EXPERIMENTAL**
+> **OverDrive v70 — EXPERIMENTAL**
 >
 > - **What it does:** Overclocks CPU (`597 → 998 MHz`) and RAM at runtime, and raises CPU core voltage (`1187.5 → 1350 mV`). No flashing.
 > - **Supported:** Nokia E72 `RM-530`, firmware `091.004` only. Needs RomPatcher+. Tested on two E72 units.
@@ -13,6 +13,14 @@
 > Tiếng Việt: xem [README.vi.md](README.vi.md) · Deep technical post-mortem & porting guide: [docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md](docs/V69_BREAKTHROUGH_AND_V68_POSTMORTEM.md) · Prebuilt packages: [`sis/OverDrive.sisx`](sis/OverDrive.sisx) / [`sis/OverDrive.sis`](sis/OverDrive.sis)
 
 Author: **Ngọc Sang** (Việt Nam). The original DVFS-patching concept came from [1234bpv/SymbianOverclock](https://github.com/1234bpv/SymbianOverclock) (MIT, OMAP2420). Because Nokia E72 runs on the completely different **Nokia RapuYama / Rapido (`ARM1176JZF-S r0p4`, 65nm)** platform, every MMIO register (`PLL0 2x`, `PLL3`, `PRCM`, `SDRC`, `Gazoo CBUS VCore`, `DISPC`), ROM signature, kernel helper, and benchmark in this repository was reverse-engineered and verified on **multiple physical Nokia E72-1 units**.
+
+---
+
+## New in v70: 60 Hz Screen Fix
+
+Games that were stuck at ~30 FPS at 998 MHz can now go above it: 32-bit frames went from `32.92 ms` to `16.54 ms`, and Bruce Lee at low detail from ~30 to 37-49 FPS (real E72, `K=62`). Scenes already below 30 FPS do not change, because CPU and RAM limit them. On by default; turn it off in Display & Language, item 6/6. Details and what is still untested: [docs/V70_60HZ_SCREEN_FIX.md](docs/V70_60HZ_SCREEN_FIX.md).
+
+> The source code is v70. **The installers in `sis/` are still v69** and do not contain this fix.
 
 ---
 
@@ -70,7 +78,7 @@ On `v68`, the app appeared to hit a hard wall around `785–794 MHz` (`K=44..46`
 ## How to Use
 
 1. Ensure **RomPatcher+** (`patcherShadow.ldd` / `RomPatcherPlus.Driver`) is installed on your **Nokia E72-1 (`RM-530`, firmware `091.004`)**. *You do NOT need `Always_Max_CPU_Speed.rmp` enabled.*
-2. Install **[`sis/OverDrive.sisx`](sis/OverDrive.sisx)** (self-signed) or **[`sis/OverDrive.sis`](sis/OverDrive.sis)** (unsigned).
+2. Install **[`sis/OverDrive.sisx`](sis/OverDrive.sisx)** (v69, self-signed) or **[`sis/OverDrive.sis`](sis/OverDrive.sis)** (unsigned).
 3. Open **OverDrive**:
    - **First launch (or after upgrading from v68):** Run **2-Phase Calibration (16 steps)**:
      - **Phase 1 (11 steps):** Probes pure CPU (`597 → 700 → 802..998 MHz` in `2x` mode) while keeping LPDDR1 RAM locked at `300 MHz` stock — completely skipping the fragile `1x` `K=34..46` VCO trap.
@@ -108,7 +116,7 @@ This repository includes **all hardware probe apps, stress-lab apps, and ROM rev
 | 5 | [docs/LESSONS.md](docs/LESSONS.md) | Real crashes & bugs (`USER 23`, 16-byte shadow alignment, Domain A rules, PLL slip) never to repeat |
 | 6 | [docs/DEVELOPER_MODE.md](docs/DEVELOPER_MODE.md) | Built-in 22 hardware experiments, background DVFS sampler, soak tests, and Rescue mode |
 | 7 | [docs/BUILD.md](docs/BUILD.md) | Full Windows build setup (S60 FP2 SDK + GCC 15.2.0 + Perl), PC `hostcheck`, UTF-16LE string generator |
-| 8 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Complete engineering log from `v1` probe to `v69` Universal 2-Phase |
+| 8 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Complete engineering log from `v1` probe to `v70` |
 
 ---
 

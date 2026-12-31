@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# OverDrive v69 (Version 2.6.69) - 2x 998MHz + 415MHz LPDDR Turbo, L5/L4/L1, 12 mau, Kim K1, Vach ngan N3
+# OverDrive v70 (Version 2.6.70) - 2x 998MHz + 415MHz LPDDR Turbo, L5/L4/L1, 12 mau, Kim K1, Vach ngan N3
 import os, sys
 
 T = []  # (ID, en, vi, id)
@@ -224,6 +224,12 @@ S('T_VCORE',      'Core Voltage',       'Điện áp lõi VCore',    'Tegangan V
 S('T_BUS_L3',     'L3 System Bus',      'Bus hệ thống L3',      'Bus Sistem L3')
 S('T_BUS_B',      'Periph Bus DomB',    'Bus ngoại vi DomB',    'Bus Periferal')
 S('T_DISPC',      'Display Clock',      'Xung màn hình',        'Clock Layar')
+S('PN_BUSY',      'Adjusting the screen, up to 20 seconds', 'Đang chỉnh màn hình, tối đa 20 giây', 'Menyetel layar, maks. 20 detik')
+S('PN_LBL',       'Screen refresh',     'Nhịp màn hình',        'Refresh layar')
+S('PN_ON',        '60 Hz fix ON',       'Đã sửa 60 Hz',         'Fix 60 Hz ON')
+S('PN_OFF',       'Original',           'Như gốc',              'Asli')
+S('PN_WAIT',      'After screen sleep', 'Chờ màn hình ngủ',     'Setelah layar tidur')
+S('PN_FAIL',      'Not applied',        'Không áp dụng được',   'Gagal')
 S('T_LOCK_2X',    'ON | 2x Lock',       'Bật | Khóa 2x',        'ON | Kunci 2x')
 S('R_DVFS_ON_N',  'ON: Clock always stays at your selected level.',
                   'Bật: Xung luôn luôn giữ ở mức đã chọn.',
@@ -306,7 +312,7 @@ S('GA0', 'Calibration data is stored inside private app storage — uninstalling
          'Data kalibrasi disimpan di ruang privat aplikasi — otomatis terhapus jika aplikasi di-uninstall.')
 
 # ---- Gioi thieu (EScrAbout) ----
-S('AB_VER', 'OverDrive 2.6  |  Build v69', 'OverDrive 2.6  |  Bản v69', 'OverDrive 2.6  |  Build v69')
+S('AB_VER', 'OverDrive 2.6  |  Test v70', 'OverDrive 2.6  |  Bản thử v70', 'OverDrive 2.6  |  Uji v70')
 S('AB_TOP', '2x CPU & LPDDR1 RAM overclocking utility for Nokia E72 RM-530.',
             'Công cụ ép xung 2x CPU và Xung RAM LPDDR1 cho Nokia E72 RM-530.',
             'Utilitas Overclock 2x CPU & Clock RAM LPDDR1 untuk Nokia E72 RM-530.')

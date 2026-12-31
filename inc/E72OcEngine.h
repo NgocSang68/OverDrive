@@ -113,6 +113,7 @@ struct TOcTelemetry
 
     TBool iDvfsMaxOn;
     TBool iDvfsLocked2x;
+    TInt  iPanel;          // v70: 0 = off, 1 = 60 Hz panel fix live, 2 = patched but not live yet, -1 = failed
     };
 
 struct TFastApplyResult
@@ -161,6 +162,11 @@ public:
     static void ApplyClockFast(TInt aK, TBool aKeepDvfsMax, TInt aSafeFallbackK, TFastApplyResult& aOut);
     static void ResetToStock(TFastApplyResult& aOut);
     static TBool SetDvfsMaxLockOnly(TBool aEnable);
+
+    // v70: panel fix for 24/32-bit windows (d_display.ldd words 0x8019823c + 0x8019161c).
+    // SetPanelWanted only stores the preference; SetPanelNow also applies it to a running overclock.
+    static void SetPanelWanted(TBool aOn);
+    static TInt SetPanelNow(TBool aOn); // returns TOcTelemetry::iPanel
 
     // v45 First-Run Auto-Calibration & Reboot Breadcrumb Recovery
     static TBool CheckCalibrationBreadcrumb(TCalibResult& aOut);

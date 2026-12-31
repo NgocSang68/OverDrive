@@ -70,7 +70,7 @@ private:
         KThemeCount = 12,
         KLayoutCount = 3,
         KFontCount = 9,
-        KSetItems = 5,
+        KSetItems = 6,
         KMaxClockItems = 40,
         KMaxCalibHist = 24
         };
@@ -152,6 +152,7 @@ private:
     void ChangeTheme(TInt aDelta);
     void ChangeFont(TInt aDelta, TBool aWrap);
     void ToggleFontBold();
+    void TogglePanelFix();
     void CycleLanguage(TInt aDelta);
 
 private:

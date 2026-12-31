@@ -184,7 +184,7 @@ chưa lần ra nơi tiêu thụ giá trị); hiệu quả giữ xung được đ
 Bản v45 đối chiếu hàm gốc `SetPllDirect` (`0x800ADEC0` trong `power_resources.dll`) và cài đặt `CFastKernelSession`:
 - Mở trang shadow duy nhất 1 lần cho phiên làm việc: `KFastBody[8]` tại `0x8011E138` nhảy sang `KFastHelper[32]` (`128 byte` tại `0x8011E190..0x8011E20F`, dừng trước `HandleMsg` ở `0x8011E214`).
 - Khi `aArg < 0x80000000`: che toàn bộ ngắt `IRQ + FIQ` (`cpsid if`), kiểm tra thanh ghi `KPllReg` khớp giá trị mong đợi `r1[31:16]`, thực hiện liên hoàn `KPllReg -> delay 128 vòng -> 0x9480 -> delay -> 0xD400 -> delay -> 0xD480`, mở lại `CPSR`, chờ bit khóa `[[0xC8004390]+0x1F0] & 8`, rồi trả kết quả về user-mode.
-- Trước khi chạm `PLL0`, giao diện luôn `Flush()` và chờ `40 ms` (> 1 chu kỳ quét màn hình `32,88 ms` của E72) để bộ điều khiển LCD hoàn tất khung hình. Thời gian áp dụng giảm từ ~50 giây xuống **~1,5 giây**, 0 nhoè hình.
+- Trước khi chạm `PLL0`, giao diện luôn `Flush()` và chờ `40 ms` (> 1 chu kỳ quét màn hình; panel quét `16,53 ms`, số `32,88 ms` ghi trước đây là nhịp khi lỡ một lần quét) để bộ điều khiển LCD hoàn tất khung hình. Thời gian áp dụng giảm từ ~50 giây xuống **~1,5 giây**, 0 nhoè hình.
 
 ### 6.2 Vá 2 điểm `dvfs_hal.dll` (`Always_Max_CPU_Speed.rmp` & tích hợp trực tiếp)
 Dịch ngược `dvfs_hal.dll` (`code_addr = 0x8011A218`, XIP header `0x78`):
