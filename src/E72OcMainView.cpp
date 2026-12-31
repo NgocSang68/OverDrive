@@ -1,4 +1,4 @@
-// OverDrive v69 (Version 2.6.69):
+// OverDrive v70 (Version 2.6.70):
 //  - 2x CPU up to 998 MHz + VCore up to 1350 mV + 415 MHz LPDDR Turbo + J9C1/J9C2 + A0/70/A4 + DISPC/3
 //  - Icon 11: Chip CPU 3D bac-xanh + dong ho toc do 3 mau (SVG Tiny 1.1)
 //  - Kim dong ho K1 (mui ten huong tam vien tuong phan) + Vach ngan N3 doi mau (khong cham tron)
@@ -680,14 +680,21 @@ static TInt StockMhzUi() { return E72OcEngine::StockMhz(); }
 static TInt MhzOf(TInt aK) { return E72OcEngine::MhzForK(aK); }
 static TInt PctOf(TInt aK) { return E72OcEngine::PctForK(aK); }
 
+// Stability labels come only from the calibration result, never from the level the user picked as default.
 static TInt MaxStableK()
     {
-    return (gCalibMaxK > gDefK) ? gCalibMaxK : gDefK;
+    return gCalibMaxK;
+    }
+
+static TInt StableK() // same rule as ComputeRecommendedK in the engine
+    {
+    const TInt k = gCalibMaxK - 1;
+    return (k < 8) ? 8 : ((k > 61) ? 61 : k);
     }
 
 static TBool IsMaxStableThreshold(TInt aK)
     {
-    return (gCalibMaxK > gDefK && aK == gCalibMaxK);
+    return (aK == gCalibMaxK && aK > StableK());
     }
 
 static TBool IsHighRestartRisk(TInt aK)
@@ -698,7 +705,7 @@ static TBool IsHighRestartRisk(TInt aK)
 static TRgb LevelCol(TInt aK)
     {
     if (IsHighRestartRisk(aK)) return COL_RED;
-    if (aK == gDefK || IsMaxStableThreshold(aK)) return COL_GREEN;
+    if (aK == StableK() || IsMaxStableThreshold(aK)) return COL_GREEN;
     return COL_BLUE;
     }
 
@@ -707,8 +714,8 @@ static TInt LevelTagId(TInt aK, TBool aIsCustom)
     if (IsHighRestartRisk(aK))
         return (aK >= 64) ? S_TG_TURBO : S_TG_FORCE;
     if (IsMaxStableThreshold(aK)) return S_TG_CEIL_OK;
-    if (aK == gDefK) return S_TG_REC;
-    if (aK > gDefK) return S_TG_SAFE;
+    if (aK == StableK()) return S_TG_REC;
+    if (aK > StableK()) return S_TG_SAFE;
     if (aIsCustom) return S_TG_SAVED;
     return S_TG_COOL;
     }
@@ -3461,7 +3468,10 @@ void CE72OcMainView::DrawMain(CBitmapContext& aGc, const TRect& aR, TBool aOverl
     const TInt noteSel = aOverlayActive ? 0 : iSelMain;
     switch (noteSel)
         {
-        case 0: footNote.Set(Tr(S_MN_N0)); footTone = EToneGreen; break;
+        case 0:
+            footNote.Set(Tr((gDefK == StableK()) ? S_MN_N0 : (IsMaxStableThreshold(gDefK) ? S_MN_N0L : S_MN_N0D)));
+            footTone = IsHighRestartRisk(gDefK) ? EToneRed : EToneGreen;
+            break;
         case 1: footNote.Set(Tr(S_MN_N1)); footTone = EToneBlue; break;
         case 2: footNote.Set(Tr(S_MN_N2)); footTone = EToneAmber; break;
         case 3:
@@ -3796,7 +3806,7 @@ void CE72OcMainView::DrawClock(CBitmapContext& aGc, const TRect& aR) const
         iTmpC.Format(_L(" %d MHz"), iLive.iStockMhz);
         iTmpD.Append(iTmpC);
 
-        const TInt noteTone = risky ? EToneRed : ((k == gDefK || IsMaxStableThreshold(k)) ? EToneGreen : EToneBlue);
+        const TInt noteTone = risky ? EToneRed : ((k == StableK() || IsMaxStableThreshold(k)) ? EToneGreen : EToneBlue);
         const TInt subTone  = risky ? EToneRed : EToneGreen;
         if (gLayout == 1)
             DrawTopStripL4(aGc, gaugeBox, iTmpA, _L("MHz"), kLbl, subTone, iTmpD,
@@ -3870,6 +3880,11 @@ void CE72OcMainView::DrawClock(CBitmapContext& aGc, const TRect& aR) const
             if (isOpt)
                 {
                 rTag.Copy(Tr(S_DEFAULT));
+                rTone = warnRow ? EToneRed : EToneGreen;
+                }
+            else if (k == StableK() || IsMaxStableThreshold(k))
+                {
+                rTag.Copy(Tr((k == StableK()) ? S_ROW_STABLE : S_ROW_LIMIT));
                 rTone = EToneGreen;
                 }
             else
@@ -4443,7 +4458,7 @@ TInt CE72OcMainView::BuildBlocks(TBlock* aOut, TInt aMax) const
             {
             const TInt k = iDetailK;
             const TBool risky = IsHighRestartRisk(k);
-            const TInt colIdx = risky ? 5 : ((k == gDefK || IsMaxStableThreshold(k)) ? 3 : 2);
+            const TInt colIdx = risky ? 5 : ((k == StableK() || IsMaxStableThreshold(k)) ? 3 : 2);
             iTmpA.Format((k == 62) ? _L("%d MHz+|K=%d|+%d%%") : _L("%d MHz|K=%d|+%d%%"), MhzOf(k), k, PctOf(k));
             n = PushB(aOut, n, aMax, 4, iTmpA, colIdx);
             if (k == 62)
@@ -4454,7 +4469,7 @@ TInt CE72OcMainView::BuildBlocks(TBlock* aOut, TInt aMax) const
                 n = PushB(aOut, n, aMax, 5, Tr(S_DET_WARN_REB), 5);
             else if (IsMaxStableThreshold(k))
                 n = PushB(aOut, n, aMax, 5, Tr(S_DET_CEIL_OK), 3);
-            else if (k == gDefK)
+            else if (k == StableK())
                 n = PushB(aOut, n, aMax, 5, Tr(S_DET_REC_D), 3);
             else
                 n = PushB(aOut, n, aMax, 1, Tr(S_DET_LOW_D), 0);
