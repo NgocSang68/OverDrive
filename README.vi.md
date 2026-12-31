@@ -20,7 +20,7 @@ Tác giả: **Ngọc Sang** (Việt Nam). Ý tưởng vá DVFS ban đầu kế t
 
 Game bị kẹt ~30 FPS ở 998 MHz nay vượt được: khung 32-bit từ `32,92 ms` còn `16,54 ms`, Bruce Lee mức đồ họa thấp từ ~30 lên 37-49 FPS (E72 thật, `K=62`). Cảnh vốn dưới 30 FPS không đổi vì nghẽn ở CPU và RAM. Mặc định bật; tắt ở Giao diện & Ngôn ngữ, mục 6/6. Chi tiết và phần chưa kiểm: [docs/V70_60HZ_SCREEN_FIX.md](docs/V70_60HZ_SCREEN_FIX.md).
 
-> Mã nguồn là v70. **Bản cài trong `sis/` vẫn là v69**, chưa có bản sửa này.
+> Bản cài trong `sis/` nay là v70. Trên E72 thật, bản sửa đã có hiệu lực ở cả `K=61` và `K=62`. Chưa xác nhận trên máy thật: đo lần đầu của v70 và chơi game lâu. Cần bản cũ: [bản v69](https://github.com/NgocSang68/OverDrive/releases/tag/v69).
 
 ---
 
@@ -78,7 +78,7 @@ Game bị kẹt ~30 FPS ở 998 MHz nay vượt được: khung 32-bit từ `32,
 ## Cách Cài & Sử Dụng
 
 1. Đảm bảo Nokia E72-1 (`RM-530`, firmware `091.004`) đã cài **RomPatcher+** (`patcherShadow.ldd` / `RomPatcherPlus.Driver`). *Không cần bật thêm patch `Always_Max_CPU_Speed.rmp`.*
-2. Cài **`sis/OverDrive.sisx`** (v69, đã tự ký) hoặc **`sis/OverDrive.sis`** (chưa ký).
+2. Cài **`sis/OverDrive.sisx`** (v70, đã tự ký) hoặc **`sis/OverDrive.sis`** (chưa ký).
 3. Mở **OverDrive**:
    - **Lần đầu cài (hoặc nâng cấp từ v68):** Chạy **Đo tự động 2 Pha (16 bước)**:
      - **Pha 1 (11 bước):** Đo thuần CPU (`597 → 700 → 802..998 MHz` ở chế độ `2x`), giữ RAM ở `300 MHz` gốc — nhảy qua hoàn toàn vùng kẹt `K=34..46` của bản cũ.
@@ -135,7 +135,7 @@ OverDrive/
 │   └── E72OcPatchData.h           Dữ liệu nhúng Always_Max_CPU_Speed.rmp (tham khảo/tương thích)
 ├── inc/                           Header (E72OcEngine.h với TOcTelemetry, E72OcMainView.h, E72OcStrIds.h)
 ├── data/ & gfx/                   Tài nguyên Symbian .rss & biểu tượng SVG Tiny 1.1 (Icon 11)
-├── sis/                           Mẫu đóng gói & bản cài sẵn v69 OverDrive.sis / OverDrive.sisx
+├── sis/                           Mẫu đóng gói & bản cài sẵn v70 OverDrive.sis / OverDrive.sisx
 ├── tools/
 │   ├── lab_probes/                Toàn bộ source E72_DeepHwProbe, E72_OcLab & ROM re_scripts/
 │   ├── gen_strings.py             Script sinh bảng chuỗi UTF-16LE 3 ngôn ngữ

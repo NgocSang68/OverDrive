@@ -27,7 +27,9 @@ Shadow RAM only: a reboot or Restore stock removes both. The driver uses the new
 
 **It removes a ceiling, it does not add speed.** Scenes already below 30 FPS are limited by CPU and RAM and do not change.
 
-**Not tested on a real phone yet:** the fix at K=61, the v70 first-time calibration, the new waiting screen, and long gaming sessions. One power-off was seen at 998/415 with the faster panel bus after long play; the cause is unknown. Below ~680 MHz the fix does not lift the 30 FPS ceiling.
+**K=61 (998 MHz / 407 MHz) on a real E72:** the fix is live (`WE=11/11 PCD=27/27`, 3 of 3 applies). Game FPS at K=61 has not been measured.
+
+**Not confirmed on a real phone yet:** the v70 first-time calibration, the new waiting screen, and long gaming sessions. One power-off was seen at 998/415 with the faster panel bus after long play; the cause is unknown. Below ~680 MHz the fix does not lift the 30 FPS ceiling.
 
 **Turn it off:** Display & Language, item 6/6 "Screen refresh". **Log:** `E:\E72_OcLab\overdrive_log.txt`; `LIVE` means the live registers match.
 
@@ -39,6 +41,8 @@ Shadow RAM only: a reboot or Restore stock removes both. The driver uses the new
 
 **Chỉ gỡ trần, không tăng sức máy.** Cảnh vốn dưới 30 FPS bị nghẽn ở CPU và RAM nên không đổi.
 
-**Chưa thử trên máy thật:** bản sửa ở K=61, đo lần đầu của v70, màn chờ mới và chơi lâu. Từng có một lần tắt nguồn ở 998/415 với bus màn nhanh sau khi chơi lâu, chưa rõ nguyên nhân.
+**K=61 (998/407) trên E72 thật:** bản sửa có hiệu lực (`WE=11/11 PCD=27/27`, 3/3 lần áp dụng). Chưa đo FPS game ở K=61.
+
+**Chưa xác nhận trên máy thật:** đo lần đầu của v70, màn chờ mới và chơi lâu. Từng có một lần tắt nguồn ở 998/415 với bus màn nhanh sau khi chơi lâu, chưa rõ nguyên nhân.
 
 **Tắt:** Giao diện & Ngôn ngữ, mục 6/6 "Nhịp màn hình".

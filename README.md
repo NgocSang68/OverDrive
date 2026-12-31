@@ -20,7 +20,7 @@ Author: **Ngọc Sang** (Việt Nam). The original DVFS-patching concept came fr
 
 Games that were stuck at ~30 FPS at 998 MHz can now go above it: 32-bit frames went from `32.92 ms` to `16.54 ms`, and Bruce Lee at low detail from ~30 to 37-49 FPS (real E72, `K=62`). Scenes already below 30 FPS do not change, because CPU and RAM limit them. On by default; turn it off in Display & Language, item 6/6. Details and what is still untested: [docs/V70_60HZ_SCREEN_FIX.md](docs/V70_60HZ_SCREEN_FIX.md).
 
-> The source code is v70. **The installers in `sis/` are still v69** and do not contain this fix.
+> The installers in `sis/` are now v70. On a real E72 the fix was confirmed live at both `K=61` and `K=62`. Still not confirmed on a real phone: the v70 first-time calibration and long gaming sessions. Want the older build? [v69 release](https://github.com/NgocSang68/OverDrive/releases/tag/v69).
 
 ---
 
@@ -78,7 +78,7 @@ On `v68`, the app appeared to hit a hard wall around `785–794 MHz` (`K=44..46`
 ## How to Use
 
 1. Ensure **RomPatcher+** (`patcherShadow.ldd` / `RomPatcherPlus.Driver`) is installed on your **Nokia E72-1 (`RM-530`, firmware `091.004`)**. *You do NOT need `Always_Max_CPU_Speed.rmp` enabled.*
-2. Install **[`sis/OverDrive.sisx`](sis/OverDrive.sisx)** (v69, self-signed) or **[`sis/OverDrive.sis`](sis/OverDrive.sis)** (unsigned).
+2. Install **[`sis/OverDrive.sisx`](sis/OverDrive.sisx)** (v70, self-signed) or **[`sis/OverDrive.sis`](sis/OverDrive.sis)** (unsigned).
 3. Open **OverDrive**:
    - **First launch (or after upgrading from v68):** Run **2-Phase Calibration (16 steps)**:
      - **Phase 1 (11 steps):** Probes pure CPU (`597 → 700 → 802..998 MHz` in `2x` mode) while keeping LPDDR1 RAM locked at `300 MHz` stock — completely skipping the fragile `1x` `K=34..46` VCO trap.
@@ -135,7 +135,7 @@ OverDrive/
 │   └── E72OcPatchData.h           Embedded legacy Always_Max_CPU_Speed.rmp payload
 ├── inc/                           Headers (E72OcEngine.h with TOcTelemetry, E72OcMainView.h, E72OcStrIds.h)
 ├── data/ & gfx/                   Symbian .rss resources & SVG Tiny 1.1 icon source (Icon 11)
-├── sis/                           Package template & prebuilt v69 OverDrive.sis / OverDrive.sisx
+├── sis/                           Package template & prebuilt v70 OverDrive.sis / OverDrive.sisx
 ├── tools/
 │   ├── lab_probes/                Full source of E72_DeepHwProbe, E72_OcLab & ROM re_scripts/
 │   ├── gen_strings.py             Trilingual UTF-16LE string generator

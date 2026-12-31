@@ -242,5 +242,7 @@ Thiết kế lại giao diện cho người dùng thường, đổi tên **OverD
 - Máy thật, K=62: khung 32-bit `32,92 → 16,54 ms`. Cảnh dưới 30 FPS không đổi.
 - Thêm mục "Nhịp màn hình" (bật/tắt), một dòng trong bảng kết quả, log `E:\E72_OcLab\overdrive_log.txt`. Đo lần đầu cũng tự bật.
 - Chờ màn tối đa 6 lần thử. Lúc kiểm tra, app giữ nguyên hình đang hiện và báo "Đang chỉnh màn hình" thay vì gửi khung đen.
-- Chưa kiểm trên máy thật: K=61 với bản sửa, đo lần đầu, màn chờ mới, chơi lâu. Chi tiết: `V70_60HZ_SCREEN_FIX.md`.
+- Máy thật, K=61: bản sửa có hiệu lực 3/3 lần áp dụng (`WE=11/11 PCD=27/27`), chưa đo FPS.
+- Bản cài trong `sis/` đã là v70.
+- Chưa xác nhận trên máy thật: đo lần đầu, màn chờ mới, chơi lâu. Chi tiết: `V70_60HZ_SCREEN_FIX.md`.
 - Sửa nhãn mức xung: "Ổn định" / "Ngưỡng ổn định" nay tính theo kết quả đo máy, không đổi khi đặt mức khác làm mặc định. Mức mặc định ghi "Mặc định"; mặc định cao hơn ngưỡng đo được thì báo đỏ. Đã thử trên máy ảo, chưa thử trên máy thật.
